@@ -54,4 +54,35 @@ Para calcular la distancia recorrida y el consumo hay que medir la velocidad (`0
 
 > **Antes de fijarlo:** medir en el coche cuánto tarda de verdad cada consulta. Si pasa de unos 300 ms, subir el ciclo a 1,5–2 s en vez de forzar el 1 s.
 
-## Calculo de consumo y distancia
+## Cálculo de consumo y distancia
+
+Código: [medidas.h](jaimito_velocidad/medidas.h) (cálculo), [obd.h](jaimito_velocidad/obd.h) (decodificación de las respuestas) y [medidor.h](jaimito_velocidad/medidor.h) (ciclo de lectura). Los tests están en `jaimito_velocidad/test/` y se ejecutan en el PC (`g++ -std=c++11 test_medidas.cpp`).
+
+Un **intervalo** es el tiempo entre dos ciclos consecutivos con velocidad **y** caudal de aire válidos, separados como mucho 3 s. El mismo intervalo suma kilómetros y litros, así el consumo medio se calcula siempre sobre los mismos tramos. Las lecturas fallidas, los huecos de más de 3 s y los periodos sin conexión no suman nada, pero se conserva lo acumulado.
+
+| Dato | Fórmula |
+| --- | --- |
+| Distancia del intervalo | `km = (v₁ + v₂) / 2 × Δt / 3600`, con `Δt` en segundos reales entre lecturas |
+| Caudal de combustible | `L/h = MAF × 3600 / (14,7 × 745) × (1 + (STFT + LTFT) / 100)` |
+| Litros del intervalo | `L = (L/h₁ + L/h₂) / 2 × Δt / 3600` |
+| Consumo instantáneo | `100 × litros / km` de los intervalos de los últimos 5 s; por debajo de 3 km/h de media se muestra L/h |
+| Consumo medio del viaje | `100 × litros acumulados / km acumulados`, a partir de 0,1 km |
+
+Con `MAF` en g/s, `14,7` la relación aire/combustible estequiométrica, `745` la densidad de la gasolina en g/L, y `STFT` y `LTFT` los ajustes de combustible (`06` y `07`) en %, que solo se aplican si tienen menos de 15 s. Sin ajustes recientes no hay corrección. El viaje empieza al encender el microcontrolador y los acumulados no se guardan al apagar.
+
+Constantes configurables en [config.h](jaimito_velocidad/config.h):
+
+| Constante | Valor | Significado |
+| --- | --- | --- |
+| `RELACION_AIRE_COMBUSTIBLE` | 14,7 | Mezcla estequiométrica |
+| `DENSIDAD_GASOLINA_G_L` | 745 | Densidad de la gasolina (g/L) |
+| `PERIODO_CICLO_MS` | 1000 | Ciclo de velocidad + caudal de aire |
+| `PERIODO_AJUSTES_MS` | 5000 | Lectura de los ajustes de combustible |
+| `TIMEOUT_CONSULTA_MS` | 1000 | Respuesta de cada consulta del ciclo |
+| `MAX_ENTRE_LECTURAS_MS` | 3000 | Separación máxima de un intervalo válido |
+| `AJUSTES_VIGENCIA_MS` | 15000 | Edad máxima de los ajustes para corregir |
+| `VENTANA_INSTANTANEO_MS` | 5000 | Ventana del consumo instantáneo |
+| `VELOCIDAD_MINIMA_L100_KMH` | 3 | Por debajo, se ofrece L/h |
+| `KM_MINIMOS_MEDIO` | 0,1 | Antes, el consumo medio no está disponible |
+
+Por el puerto serie sale cada 5 s un resumen: `km`, `litros`, `L/h`, consumo instantáneo y consumo medio (`--` si no está disponible).

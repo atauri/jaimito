@@ -21,6 +21,24 @@ const uint32_t LATIDO_TIMEOUT_MS = 800;
 // Comando AT de validación y latido; basta con recibir el prompt '>'
 const char COMANDO_AT[] = "ATI\r";
 
+// ---------- Distancia y consumo (cambio distancia-y-consumo) ----------
+// Consumo: L/h = MAF * 3600 / (RELACION_AIRE_COMBUSTIBLE * DENSIDAD_GASOLINA_G_L)
+const double RELACION_AIRE_COMBUSTIBLE = 14.7; // mezcla estequiométrica
+const double DENSIDAD_GASOLINA_G_L = 745.0;
+
+const uint32_t PERIODO_CICLO_MS = 1000;        // velocidad + caudal de aire
+const uint32_t PERIODO_AJUSTES_MS = 5000;      // ajustes de combustible 06 y 07
+const uint32_t TIMEOUT_CONSULTA_MS = 1000;     // respuesta de cada consulta del ciclo
+const uint32_t TIMEOUT_AT_MS = 3000;           // comandos de preparación (ATE0, ATL0...)
+const uint32_t TIMEOUT_PROTOCOLO_MS = 12000;   // primera consulta: el ELM327 busca el protocolo
+const uint32_t PERIODO_RESUMEN_MS = 5000;      // resumen por el puerto serie
+const uint32_t REINTENTO_ECU_MS = 2000;        // ECU sin responder (contacto quitado)
+const uint32_t MAX_ENTRE_LECTURAS_MS = 3000;   // más separación: el intervalo no cuenta
+const uint32_t AJUSTES_VIGENCIA_MS = 15000;    // edad máxima de los ajustes para corregir
+const uint32_t VENTANA_INSTANTANEO_MS = 5000;  // ventana del consumo instantáneo
+const double VELOCIDAD_MINIMA_L100_KMH = 3.0;  // por debajo se ofrece L/h
+const double KM_MINIMOS_MEDIO = 0.1;           // antes de esto, consumo medio no disponible
+
 // ---------- Interfaz (Figma jaimito_consumo, nodos 6:3 y 6:7) ----------
 const int16_t PANTALLA = 240;            // lienzo circular 240x240
 const uint32_t COLOR_FONDO = 0x434D5B;

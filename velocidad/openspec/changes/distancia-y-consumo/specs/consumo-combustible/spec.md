@@ -58,7 +58,7 @@ El sistema SHALL acumular los litros consumidos en el viaje sumando, en cada int
 El sistema SHALL ofrecer el consumo instantáneo en L/100 km calculado sobre los últimos 5 s como 100 × litros / kilómetros de los intervalos válidos de esa ventana, y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media de la ventana sea inferior a 3 km/h.
 
 #### Scenario: Marcha normal
-- **WHEN** en los últimos 5 s se han consumido 0,03 L y recorrido 0,4 km
+- **WHEN** en los últimos 5 s se han consumido 0,0075 L y recorrido 0,1 km (72 km/h de media)
 - **THEN** el consumo instantáneo es 7,5 L/100 km
 
 #### Scenario: Vehículo parado o casi parado

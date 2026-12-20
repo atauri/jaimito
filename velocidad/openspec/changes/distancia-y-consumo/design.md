@@ -30,6 +30,13 @@ Con tiempo de espera de 1 s por consulta, una pérdida del ELM327 se detecta en 
 
 - **Por qué**: evita enviar consultas extra solo para vigilar la conexión y mantiene el límite de 2 s de `indicador-estado-conexion`.
 
+### 2b. Preparación del ELM327 antes del ciclo
+
+Al pasar a `CONECTADO`, antes del primer ciclo se envían `ATE0`, `ATL0`, `ATS0` y `ATSP0` y se consulta `0100` con un tiempo de espera largo (12 s), porque la primera consulta hace que el ELM327 busque el protocolo. Si la ECU no responde (contacto quitado), se reintenta `0100` cada 2 s sin dar la conexión por perdida. Tras una reconexión se repite la preparación.
+
+- **Por qué**: con el tiempo de espera de 1 s del ciclo, la búsqueda de protocolo provocaría una pérdida de conexión falsa.
+- **Alternativa**: lanzar el ciclo directamente. Se descarta por ese falso positivo.
+
 ### 3. Cálculo en una capa pura, sin Arduino
 
 La integración, los litros, la ventana de 5 s y la decodificación de respuestas viven en cabeceras sin dependencias de Arduino, igual que `estado.h` y `pids.h`. El tiempo se pasa como parámetro (milisegundos) en lugar de leer `millis()`.
