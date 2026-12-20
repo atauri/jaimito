@@ -104,11 +104,15 @@ El sistema SHALL mantener el caudal de combustible, el consumo instantáneo, el 
 - **THEN** obtiene los últimos valores calculados, indicando como no disponibles los que no se puedan calcular
 
 ### Requirement: Pantalla de datos de viaje
-El sistema SHALL mostrar, mientras la conexión con el ELM327 esté en estado conectado, sobre la pantalla negra de la spec `indicador-estado-conexion`, cuatro líneas centradas: el consumo instantáneo en tamaño grande, su unidad (L/100km, o L/h cuando se ofrezca el caudal) en gris, el consumo medio del viaje en L/100 km y los kilómetros recorridos. SHALL indicar `--` en los valores no disponibles y SHALL redibujar solo las líneas cuyo texto haya cambiado.
+El sistema SHALL mostrar, mientras la conexión con el ELM327 esté en estado conectado, sobre la pantalla negra de la spec `indicador-estado-conexion`, cinco líneas centradas: el consumo instantáneo en tamaño grande, su unidad (L/100km, o L/h cuando se ofrezca el caudal) en gris, el consumo medio del viaje en L/100 km, los kilómetros recorridos y los litros consumidos. SHALL indicar `--` en los valores no disponibles y SHALL redibujar solo las líneas cuyo texto haya cambiado.
 
 #### Scenario: Marcha normal
-- **WHEN** el consumo instantáneo es 7,5 L/100 km, el consumo medio 8,0 L/100 km y la distancia 12,3 km
-- **THEN** la pantalla muestra `7.5`, `L/100km`, `medio 8.0` y `12.3 km` en ese orden, de arriba abajo
+- **WHEN** el consumo instantáneo es 7,5 L/100 km, el consumo medio 8,0 L/100 km, la distancia 12,3 km y los litros acumulados 0,98 L
+- **THEN** la pantalla muestra `7.5`, `L/100km`, `medio 8.0`, `12.3 km` y `0.98 L` en ese orden, de arriba abajo
+
+#### Scenario: Litros desde el inicio del viaje
+- **WHEN** el vehículo está parado al inicio del viaje con el motor al ralentí
+- **THEN** la línea de litros aumenta aunque los kilómetros sigan en 0,0, porque cuenta todo el combustible consumido desde el encendido
 
 #### Scenario: Vehículo parado
 - **WHEN** el sistema ofrece el caudal en L/h por velocidad inferior a 3 km/h

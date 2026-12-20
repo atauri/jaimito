@@ -25,6 +25,8 @@
 - [ ] 4.2 Intercalar la lectura de `06` y `07` cada 5 s y verificar por el monitor serie que ocurre con ese periodo sin retrasar el ciclo principal
 - [ ] 4.3 Alimentar los cálculos con las lecturas del ciclo, ofrecer los valores a otros módulos sin consultar al ELM327 y registrar por el puerto serie un resumen cada 5 s (km, litros, L/h, L/100 km), y verificar que los valores se actualizan con datos reales
 - [ ] 4.4 Comprobar que la pérdida del ELM327 se detecta en menos de 2 s con el ciclo activo y que el cálculo se pausa y se reanuda sin sumar el hueco
+- [x] 4.5 Mostrar en la pantalla, en estado conectado, el consumo instantáneo, su unidad, el consumo medio, los km y los litros consumidos, redibujando solo lo que cambia, y verificar que el sketch compila
+- [ ] 4.6 Verificar en la placa que la pantalla muestra los datos tras conectar, que `--` da paso a valores reales, que los litros suben incluso con el coche parado y que no hay parpadeo
 
 ## 5. Verificación integrada
 

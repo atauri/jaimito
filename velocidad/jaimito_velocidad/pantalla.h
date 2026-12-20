@@ -48,7 +48,7 @@ public:
     }
 
     // Datos de distancia y consumo sobre la pantalla negra (solo en CONECTADO).
-    // Instantáneo grande en el centro; consumo medio y km debajo.
+    // Instantáneo grande en el centro; consumo medio, km y litros debajo.
     // `error` es la última respuesta inválida y `tError` su instante; se muestra
     // en rojo, arriba, durante 3 s (diagnóstico).
     void mostrarDatos(const CalculoViaje &v, uint32_t ahora, const char *error = "",
@@ -63,7 +63,7 @@ public:
         err[sizeof err - 1] = '\0';
         linea(4, err, &FreeSans9pt7b, 40, 24, rgb(COLOR_ROJO));
 
-        char principal[16], unidad[12], medio[24], km[24];
+        char principal[16], unidad[12], medio[24], km[24], litros[24];
         const ConsumoInstantaneo inst = v.instantaneo(ahora);
         if (inst.tipo == ConsumoInstantaneo::L_100KM)
         {
@@ -86,12 +86,14 @@ public:
         else
             snprintf(medio, sizeof medio, "medio --");
         snprintf(km, sizeof km, "%.1f km", v.km());
+        snprintf(litros, sizeof litros, "%.2f L", v.litros());
 
         const uint16_t blanco = TFT_WHITE;
-        linea(0, principal, &FreeSansBold24pt7b, 105, 50, blanco);
-        linea(1, unidad, &FreeSans18pt7b, 140, 30, rgb(COLOR_GRIS));
-        linea(2, medio, &FreeSans18pt7b, 175, 30, blanco);
-        linea(3, km, &FreeSans18pt7b, 205, 30, blanco);
+        linea(0, principal, &FreeSansBold24pt7b, 85, 50, blanco);
+        linea(1, unidad, &FreeSans18pt7b, 118, 28, rgb(COLOR_GRIS));
+        linea(2, medio, &FreeSans18pt7b, 150, 30, blanco);
+        linea(3, km, &FreeSans12pt7b, 183, 24, blanco);
+        linea(5, litros, &FreeSans12pt7b, 210, 24, blanco);
     }
 
 private:
@@ -101,7 +103,7 @@ private:
     TFT_eSPI tft_ = TFT_eSPI();
     int8_t ultimo_[2] = {-1, -1};
 
-    char textos_[5][24] = {"", "", "", "", ""};
+    char textos_[6][24] = {"", "", "", "", "", ""};
 
     // Dibuja una línea centrada solo si su texto ha cambiado
     void linea(uint8_t i, const char *texto, const GFXfont *fuente, int16_t cy,
