@@ -39,7 +39,7 @@ Al pasar a `CONECTADO`, antes del primer ciclo se envían `ATE0`, `ATL0`, `ATS0`
 
 ### 3. Cálculo en una capa pura, sin Arduino
 
-La integración, los litros, la ventana de 5 s y la decodificación de respuestas viven en cabeceras sin dependencias de Arduino, igual que `estado.h` y `pids.h`. El tiempo se pasa como parámetro (milisegundos) en lugar de leer `millis()`.
+La integración, los litros, el filtro del consumo instantáneo y la decodificación de respuestas viven en cabeceras sin dependencias de Arduino, igual que `estado.h` y `pids.h`. El tiempo se pasa como parámetro (milisegundos) en lugar de leer `millis()`.
 
 - **Por qué**: se prueban en el PC con secuencias de lecturas inventadas (con fallos, huecos y paradas) y se reproduce cada escenario de las specs.
 - **Alternativa**: calcular directamente en el bucle del firmware. Se descarta porque solo se podría verificar en el coche.
@@ -58,12 +58,13 @@ Un intervalo cuenta solo si hay velocidad **y** caudal de aire válidos en sus d
 - **Por qué**: el Jimny no ofrece `5E`, y el MAF es la mejor fuente disponible. Los ajustes de combustible compensan la desviación de la mezcla respecto a la estequiométrica.
 - **Alternativa**: estimar el aire con MAP + RPM + IAT. Se descarta porque necesita el rendimiento volumétrico, que es desconocido.
 
-### 6. Consumo instantáneo sobre una ventana de 5 s
+### 6. Consumo instantáneo con media móvil con factor de olvido
 
-Se calcula como 100 × (suma de litros) / (suma de km) de los intervalos válidos de los últimos 5 s, y por debajo de 3 km/h de media se ofrece L/h.
+En cada intervalo válido, los litros, los km y los segundos acumulados se multiplican por λ = e^(−Δt/τ) y se les suma los del intervalo (τ = 5 s, configurable). El consumo es 100 × litros filtrados / km filtrados, y por debajo de 3 km/h de velocidad media filtrada se ofrece L/h. Si pasan 5 s sin intervalos válidos se indica como no disponible, y al reanudarse el filtro empieza de cero.
 
-- **Por qué**: a 1 s el cociente es muy ruidoso. Sumar litros y km antes de dividir pondera mejor que promediar cocientes.
-- **Alternativa**: media móvil de los cocientes de cada segundo. Se descarta porque a baja velocidad el cociente se dispara.
+- **Por qué**: a 1 s el cociente es muy ruidoso, y el filtro exponencial suaviza sin saltos bruscos cuando un intervalo sale de una ventana. Filtrar litros y km antes de dividir pondera mejor que promediar cocientes y evita que a baja velocidad el cociente se dispare. λ usa el tiempo real, así que no depende de que el ciclo sea de 1 s.
+- **Alternativa**: ventana fija de 5 s. Se descarta porque el valor da saltos cuando un intervalo entra o sale, y necesita dos ciclos válidos seguidos dentro de la ventana, lo que con lecturas fallidas se traduce en muchos `--`.
+- **Alternativa**: media móvil exponencial directa de los cocientes. Se descarta porque a baja velocidad el cociente se dispara.
 
 ## Risks / Trade-offs
 

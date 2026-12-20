@@ -50,7 +50,7 @@ Para calcular la distancia recorrida y el consumo hay que medir la velocidad (`0
 * **Con el Δt real:** medir el tiempo con `millis()` entre lecturas, no usar el nominal de 1 s.
 * **Litros:** `L = MAF × 0,329 × Δt / 3600` por intervalo, o `L/h = MAF × 0,329`, sumando los litros de cada intervalo.
 * **Si falla una lectura:** no integrar ese tramo ni arrastrar un valor de más de unos 3 s.
-* **Consumo instantáneo:** a 1 s sale muy ruidoso. Se muestra promediado sobre 3–5 s, y por debajo de ~3 km/h se usa L/h en vez de L/100 km.
+* **Consumo instantáneo:** a 1 s sale muy ruidoso. Se muestra suavizado con una media móvil con factor de olvido (constante de tiempo de 5 s), y por debajo de ~3 km/h se usa L/h en vez de L/100 km.
 
 > **Antes de fijarlo:** medir en el coche cuánto tarda de verdad cada consulta. Si pasa de unos 300 ms, subir el ciclo a 1,5–2 s en vez de forzar el 1 s.
 
@@ -65,7 +65,7 @@ Un **intervalo** es el tiempo entre dos ciclos consecutivos con velocidad **y** 
 | Distancia del intervalo | `km = (v₁ + v₂) / 2 × Δt / 3600`, con `Δt` en segundos reales entre lecturas |
 | Caudal de combustible | `L/h = MAF × 3600 / (14,7 × 745) × (1 + (STFT + LTFT) / 100)` |
 | Litros del intervalo | `L = (L/h₁ + L/h₂) / 2 × Δt / 3600` |
-| Consumo instantáneo | `100 × litros / km` de los intervalos de los últimos 5 s; por debajo de 3 km/h de media se muestra L/h |
+| Consumo instantáneo | `100 × litros / km` con litros y km filtrados: en cada intervalo se multiplican por `λ = e^(−Δt/τ)` y se les suma los del intervalo; por debajo de 3 km/h de media filtrada se muestra L/h |
 | Consumo medio del viaje | `100 × litros acumulados / km acumulados`, a partir de 0,1 km |
 
 Con `MAF` en g/s, `14,7` la relación aire/combustible estequiométrica, `745` la densidad de la gasolina en g/L, y `STFT` y `LTFT` los ajustes de combustible (`06` y `07`) en %, que solo se aplican si tienen menos de 15 s. Sin ajustes recientes no hay corrección. El viaje empieza al encender el microcontrolador y los acumulados no se guardan al apagar.
@@ -81,7 +81,8 @@ Constantes configurables en [config.h](jaimito_velocidad/config.h):
 | `TIMEOUT_CONSULTA_MS` | 1000 | Respuesta de cada consulta del ciclo |
 | `MAX_ENTRE_LECTURAS_MS` | 3000 | Separación máxima de un intervalo válido |
 | `AJUSTES_VIGENCIA_MS` | 15000 | Edad máxima de los ajustes para corregir |
-| `VENTANA_INSTANTANEO_MS` | 5000 | Ventana del consumo instantáneo |
+| `CONSTANTE_OLVIDO_MS` | 5000 | Constante de tiempo τ del filtro del consumo instantáneo |
+| `CADUCIDAD_INSTANTANEO_MS` | 5000 | Sin intervalos válidos durante este tiempo, el consumo instantáneo no está disponible |
 | `VELOCIDAD_MINIMA_L100_KMH` | 3 | Por debajo, se ofrece L/h |
 | `KM_MINIMOS_MEDIO` | 0,1 | Antes, el consumo medio no está disponible |
 

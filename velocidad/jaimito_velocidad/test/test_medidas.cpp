@@ -142,14 +142,12 @@ int main()
         assert(v.litros() == antes);
     }
 
-    // ---------- 3.3 Consumo instantáneo (ventana de 5 s) ----------
-    {   // 0,0075 L y 0,1 km en 5 s (72 km/h) -> 7,5 L/100 km
+    // ---------- 3.3 Consumo instantáneo (media móvil con factor de olvido) ----------
+    {   // Régimen constante: 72 km/h a 5,4 L/h -> 7,5 L/100 km, sea cual sea el filtro
         CalculoViaje v;
-        for (int i = 0; i <= 5; i++)
+        for (int i = 0; i <= 30; i++)
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(5.4));
-        assert(cerca(v.km(), 0.1, 1e-9));
-        assert(cerca(v.litros(), 0.0075, 1e-9));
-        const ConsumoInstantaneo c = v.instantaneo(5000);
+        const ConsumoInstantaneo c = v.instantaneo(30000);
         assert(c.tipo == ConsumoInstantaneo::L_100KM);
         assert(cerca(c.valor, 7.5, 1e-6));
     }
@@ -168,20 +166,40 @@ int main()
         assert(v.instantaneo(0).tipo == ConsumoInstantaneo::NO_DISPONIBLE); // un solo ciclo
         v.registrarCiclo(1000, true, 72, true, mafPara(5.4));
         assert(v.instantaneo(1000).tipo == ConsumoInstantaneo::L_100KM);
-        // la ventana se vacía al pasar 5 s sin ciclos nuevos
-        assert(v.instantaneo(6001).tipo == ConsumoInstantaneo::NO_DISPONIBLE);
+        // sin ciclos nuevos durante CADUCIDAD_INSTANTANEO_MS deja de estar disponible
+        assert(v.instantaneo(5999).tipo == ConsumoInstantaneo::L_100KM);
+        assert(v.instantaneo(6000).tipo == ConsumoInstantaneo::NO_DISPONIBLE);
     }
-    {   // Solo cuentan los intervalos de los últimos 5 s: cambia el régimen
+    {   // Cambio de régimen: de 7,5 a 10 L/100 km (72 km/h, 5,4 -> 7,2 L/h)
         CalculoViaje v;
-        for (int i = 0; i <= 5; i++) // 5 s a 7,5 L/100 km
+        for (int i = 0; i <= 30; i++)
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(5.4));
-        for (int i = 6; i <= 11; i++) // 6 s a 10 L/100 km (72 km/h, 7,2 L/h)
+        for (int i = 31; i <= 35; i++) // 5 s = una constante de tiempo
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(7.2));
-        const ConsumoInstantaneo c = v.instantaneo(11000);
-        assert(c.tipo == ConsumoInstantaneo::L_100KM);
-        assert(cerca(c.valor, 10.0, 1e-6));
+        const double tras5s = v.instantaneo(35000).valor;
+        // el filtro ha recorrido ~63 % del salto (con un pequeño retraso del primer tramo)
+        assert(tras5s > 8.5 && tras5s < 9.1);
+        for (int i = 36; i <= 65; i++) // 30 s más: ya está en el nuevo régimen
+            v.registrarCiclo(i * 1000, true, 72, true, mafPara(7.2));
+        assert(cerca(v.instantaneo(65000).valor, 10.0, 0.02));
     }
-
+    {   // El tiempo importa: un tramo más largo pesa menos al olvidarse antes
+        CalculoViaje v;
+        v.registrarCiclo(0, true, 72, true, mafPara(5.4));
+        v.registrarCiclo(1000, true, 72, true, mafPara(5.4));
+        v.registrarCiclo(2000, true, 72, true, mafPara(7.2));
+        v.registrarCiclo(3000, true, 72, true, mafPara(7.2));
+        const double a = v.instantaneo(3000).valor;
+        assert(a > 7.5 && a < 10.0);
+    }
+    {   // Tras un hueco largo se empieza de cero y no arrastra el régimen anterior
+        CalculoViaje v;
+        for (int i = 0; i <= 5; i++)
+            v.registrarCiclo(i * 1000, true, 72, true, mafPara(5.4)); // 7,5 L/100 km
+        v.registrarCiclo(26000, true, 72, true, mafPara(7.2));
+        v.registrarCiclo(27000, true, 72, true, mafPara(7.2)); // 10 L/100 km
+        assert(cerca(v.instantaneo(27000).valor, 10.0, 1e-6));
+    }
     // ---------- 3.4 Consumo medio del viaje ----------
     {   // 100 km/h a 8 L/h = 8 L/100 km; 3 min = 5 km y 0,4 L
         CalculoViaje v;

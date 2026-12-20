@@ -9,6 +9,7 @@
 // intervalo suma kilómetros y litros, de modo que el consumo medio se calcula
 // siempre sobre los mismos tramos (design.md, decisión 4).
 #include <stdint.h>
+#include <math.h>
 #include "config.h"
 
 // L/h = MAF * 3600 / (relación aire/combustible * densidad), corregido por
@@ -74,10 +75,16 @@ public:
             const double dL = (previo_.lh + lh) / 2.0 * dtS / 3600.0;
             km_ += dKm;
             litros_ += dL;
-            ventana_[pos_] = {t, dtS, dL, dKm};
-            pos_ = (pos_ + 1) % TAM_VENTANA;
-            if (n_ < TAM_VENTANA)
-                n_++;
+
+            // Media móvil con factor de olvido: lo anterior pesa lambda = e^(-dt/tau)
+            if (!hayFiltro_ || (t - tFiltro_) >= CADUCIDAD_INSTANTANEO_MS)
+                fLitros_ = fKm_ = fTiempoS_ = 0.0; // datos demasiado viejos: se empieza de cero
+            const double lambda = exp(-(double)(t - previo_.t) / (double)CONSTANTE_OLVIDO_MS);
+            fLitros_ = fLitros_ * lambda + dL;
+            fKm_ = fKm_ * lambda + dKm;
+            fTiempoS_ = fTiempoS_ * lambda + dtS;
+            tFiltro_ = t;
+            hayFiltro_ = true;
         }
         previo_ = {true, t, kmh, lh};
     }
@@ -108,27 +115,19 @@ public:
         return {true, lhActual_};
     }
 
-    // Consumo sobre los últimos VENTANA_INSTANTANEO_MS: 100 * litros / km, o L/h
-    // si la velocidad media es inferior a VELOCIDAD_MINIMA_L100_KMH.
+    // Consumo "instantáneo" suavizado con la media móvil con factor de olvido
+    // (constante de tiempo CONSTANTE_OLVIDO_MS): 100 * litros / km con los
+    // acumulados filtrados, o L/h si la velocidad media filtrada es inferior a
+    // VELOCIDAD_MINIMA_L100_KMH. No disponible si el último intervalo válido
+    // tiene CADUCIDAD_INSTANTANEO_MS o más.
     ConsumoInstantaneo instantaneo(uint32_t ahora) const
     {
-        double dtS = 0, dL = 0, dKm = 0;
-        for (uint8_t i = 0; i < n_; i++)
-        {
-            // Solo intervalos que terminan dentro de la ventana, para que ésta
-            // abarque VENTANA_INSTANTANEO_MS y no un intervalo más
-            if ((ahora - ventana_[i].t) >= VENTANA_INSTANTANEO_MS)
-                continue;
-            dtS += ventana_[i].dtS;
-            dL += ventana_[i].dL;
-            dKm += ventana_[i].dKm;
-        }
-        if (dtS <= 0.0)
+        if (!hayFiltro_ || (ahora - tFiltro_) >= CADUCIDAD_INSTANTANEO_MS || fTiempoS_ <= 0.0)
             return {ConsumoInstantaneo::NO_DISPONIBLE, 0.0};
-        const double velMedia = dKm / (dtS / 3600.0);
+        const double velMedia = fKm_ / (fTiempoS_ / 3600.0);
         if (velMedia < VELOCIDAD_MINIMA_L100_KMH)
-            return {ConsumoInstantaneo::L_H, dL / (dtS / 3600.0)};
-        return {ConsumoInstantaneo::L_100KM, 100.0 * dL / dKm};
+            return {ConsumoInstantaneo::L_H, fLitros_ / (fTiempoS_ / 3600.0)};
+        return {ConsumoInstantaneo::L_100KM, 100.0 * fLitros_ / fKm_};
     }
 
     // Consumo medio del viaje (L/100 km), una vez recorridos KM_MINIMOS_MEDIO.
@@ -147,15 +146,6 @@ private:
         double kmh;
         double lh;
     };
-    struct Tramo
-    {
-        uint32_t t; // instante final del intervalo
-        double dtS;
-        double dL;
-        double dKm;
-    };
-    static const uint8_t TAM_VENTANA = 16;
-
     double km_ = 0.0;
     double litros_ = 0.0;
     uint32_t fallos_ = 0, huecos_ = 0, intervalos_ = 0, sumaPeriodoMs_ = 0;
@@ -169,7 +159,8 @@ private:
     uint32_t tLh_ = 0;
     bool hayLh_ = false;
 
-    Tramo ventana_[TAM_VENTANA];
-    uint8_t pos_ = 0;
-    uint8_t n_ = 0;
+    // Acumulados con factor de olvido (litros, km y segundos) y fin del último intervalo
+    double fLitros_ = 0.0, fKm_ = 0.0, fTiempoS_ = 0.0;
+    uint32_t tFiltro_ = 0;
+    bool hayFiltro_ = false;
 };

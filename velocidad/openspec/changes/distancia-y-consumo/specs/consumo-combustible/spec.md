@@ -55,19 +55,31 @@ El sistema SHALL acumular los litros consumidos en el viaje sumando, en cada int
 - **THEN** los litros acumulados se mantienen y el periodo sin conexión no suma litros
 
 ### Requirement: Consumo instantáneo
-El sistema SHALL ofrecer el consumo instantáneo en L/100 km calculado sobre los últimos 5 s como 100 × litros / kilómetros de los intervalos válidos de esa ventana, y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media de la ventana sea inferior a 3 km/h.
+El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media móvil con factor de olvido sobre litros, kilómetros y tiempo, con una constante de tiempo τ configurable (inicialmente 5 s), y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media filtrada sea inferior a 3 km/h.
+
+#### Scenario: Factor de olvido
+- **WHEN** termina un intervalo válido de duración Δt
+- **THEN** los litros, los kilómetros y el tiempo filtrados se multiplican por e^(−Δt/τ), se les suma los del intervalo y el consumo es 100 × litros filtrados / kilómetros filtrados
 
 #### Scenario: Marcha normal
-- **WHEN** en los últimos 5 s se han consumido 0,0075 L y recorrido 0,1 km (72 km/h de media)
+- **WHEN** el vehículo circula de forma sostenida a 72 km/h con un caudal de combustible de 5,4 L/h
 - **THEN** el consumo instantáneo es 7,5 L/100 km
 
+#### Scenario: Cambio de régimen
+- **WHEN** el consumo pasa de 7,5 a 10 L/100 km de forma sostenida
+- **THEN** el valor mostrado se acerca al nuevo régimen de forma gradual, recorriendo aproximadamente el 63 % del salto tras τ (5 s) y quedando prácticamente en 10 L/100 km tras unos 30 s
+
 #### Scenario: Vehículo parado o casi parado
-- **WHEN** la velocidad media de los últimos 5 s es inferior a 3 km/h
+- **WHEN** la velocidad media filtrada es inferior a 3 km/h
 - **THEN** el sistema ofrece el caudal de combustible en L/h y no un valor en L/100 km
 
-#### Scenario: Ventana sin intervalos válidos
+#### Scenario: Sin intervalos válidos recientes
 - **WHEN** no hay ningún intervalo válido en los últimos 5 s
 - **THEN** el consumo instantáneo se indica como no disponible
+
+#### Scenario: Reanudación tras un hueco largo
+- **WHEN** se reanudan las lecturas válidas tras 5 s o más sin intervalos válidos
+- **THEN** el filtro empieza de cero y no arrastra el régimen anterior
 
 ### Requirement: Consumo medio del viaje
 El sistema SHALL ofrecer el consumo medio del viaje en L/100 km como 100 × litros acumulados / kilómetros acumulados, una vez recorridos al menos 0,1 km.
