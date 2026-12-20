@@ -36,7 +36,11 @@ public:
         if (!consultaLibre())
             return false;
         leerPrompt(); // descarta restos
-        if (!enviar(cmd) || !enviar("\r"))
+        // Comando y retorno de carro en una sola escritura: en dos paquetes
+        // algunos adaptadores Wi-Fi responden "?" al comando incompleto.
+        char linea[32];
+        const int len = snprintf(linea, sizeof linea, "%s\r", cmd);
+        if (len <= 0 || len >= (int)sizeof linea || send(fd_, linea, len, 0) != len)
         {
             perdida(millis());
             return false;
