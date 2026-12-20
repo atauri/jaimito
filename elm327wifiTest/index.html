@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+    <title>ELM327 WiFi Test
+    </title>
+    <link rel="stylesheet"
+        href="./lib/bootstrap.min.css">
+    <link rel="stylesheet"
+        href="./estilos.css">
+    <!-- Siguiente paso: crear estilos.css y enlazarlo aquí -->
+</head>
+
+<body>
+    <div id="app">
+
+        <button
+            class="btn btn-primary"
+            @click="conectar">Conectar</button>
+
+        <div>
+            {{ message }}
+        </div>
+
+        <script
+            src="./lib/vue.global.prod.js"></script>
+        <script>
+            Vue.createApp({
+                data() {
+                    return {
+                        message: 'Hello, World!',
+                        socketIP: "192.168.0.10",
+                        socketPort: 35000,
+                        socket: null
+                    };
+                },
+                mounted() {
+                },
+                methods: {
+                    conectar() {
+                        this.socket = new WebSocket(`ws://${this.socketIP}:${this.socketPort}`);
+                        // Siguientes pasos: gestionar onopen, onmessage, onerror y onclose,
+                        // y añadir un botón en la interfaz que llame a conectar()
+                    }
+                }
+            }).mount('#app');
+        </script>
+</body>
+
+</html>

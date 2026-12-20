@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  Idioma del proyecto: español.
+
+  Descripción: El proyecto consiste en desarrollar un sistema que permita mostrar en tiempo real el consumo de gasolina y la temperatura
+  de un coche, leyendo los datos del puerto OBD-II mediante un adaptador
+  ELM327 y mostrándolos en una pantalla TFT.
+
+  Stack tecnológico: 
+    * Seeed Studio XIAO ESP32C6, 
+    * adaptador ELM327 Wi-Fi y
+    XIAO Round Display.
+
+  Redacta en español todo el contenido del proyecto, incluidos los artefactos
+  OpenSpec, sus títulos y encabezados.
+
+  Conserva sin traducir los identificadores, nombres propios, comandos, claves
+  y términos técnicos que deban mantenerse por compatibilidad. Usa SHALL/MUST
+  únicamente cuando el formato de OpenSpec lo requiera.
+
+githubCopilot:
+  cloudAgent: false
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
