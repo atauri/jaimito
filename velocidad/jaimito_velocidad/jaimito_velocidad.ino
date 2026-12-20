@@ -57,7 +57,8 @@ void loop()
     pantalla.actualizar(conexion.estado(), conexion.indicadores(), ahora);
     medidor.actualizar(conexion, ahora);
     if (conexion.estado() == CONECTADO)
-        pantalla.mostrarDatos(medidor.viaje(), ahora);
+        pantalla.mostrarDatos(medidor.viaje(), ahora, medidor.ultimaInvalida(),
+                              medidor.tUltimaInvalida());
 
     if (conexion.estado() == CONECTADO && medidor.enCiclo() && ahora - tResumen >= PERIODO_RESUMEN_MS)
     {

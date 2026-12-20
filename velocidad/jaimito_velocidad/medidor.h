@@ -17,6 +17,10 @@ public:
     const CalculoViaje &viaje() const { return viaje_; }
     bool enCiclo() const { return fase_ >= ESPERA; }
 
+    // Última respuesta inválida (texto corto) y cuándo ocurrió; "" si no ha habido
+    const char *ultimaInvalida() const { return invalida_; }
+    uint32_t tUltimaInvalida() const { return tInvalida_; }
+
     void actualizar(Conexion &c, uint32_t ahora)
     {
         if (c.estado() != CONECTADO)
@@ -87,6 +91,8 @@ private:
     uint32_t tAjustes_ = 0;  // última lectura de ajustes
     uint32_t tEspera_ = 0;   // reintento de la ECU
     uint32_t tConsulta_ = 0; // envío de la consulta en curso (diagnóstico)
+    char invalida_[24] = ""; // última respuesta inválida, para la pantalla
+    uint32_t tInvalida_ = 0;
 
     bool velocidadOk_ = false;
     double kmh_ = 0.0;
@@ -138,6 +144,25 @@ private:
         for (const char *p = resp_; *p && n < sizeof(limpia) - 1; ++p)
             limpia[n++] = (*p == '\r' || *p == '\n') ? '|' : *p;
         limpia[n] = '\0';
+
+        // Texto corto para la pantalla: "<cmd> <respuesta>" sin separadores repetidos
+        size_t k = 0;
+        for (const char *p = cmd; *p && k < sizeof(invalida_) - 1; ++p)
+            invalida_[k++] = *p;
+        if (k < sizeof(invalida_) - 1)
+            invalida_[k++] = ' ';
+        for (size_t i = 0; limpia[i] && k < sizeof(invalida_) - 1; i++)
+        {
+            const char ch = (limpia[i] == '|') ? ' ' : limpia[i];
+            if (ch == ' ' && invalida_[k - 1] == ' ')
+                continue;
+            invalida_[k++] = ch;
+        }
+        while (k > 0 && invalida_[k - 1] == ' ')
+            k--;
+        invalida_[k] = '\0';
+        tInvalida_ = ahora;
+
         Serial.printf("[invalida %s] '%s' (%lu ms)\n", cmd, limpia,
                       (unsigned long)(ahora - tConsulta_));
     }

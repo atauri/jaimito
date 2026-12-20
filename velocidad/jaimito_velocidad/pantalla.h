@@ -49,10 +49,19 @@ public:
 
     // Datos de distancia y consumo sobre la pantalla negra (solo en CONECTADO).
     // Instantáneo grande en el centro; consumo medio y km debajo.
-    void mostrarDatos(const CalculoViaje &v, uint32_t ahora)
+    // `error` es la última respuesta inválida y `tError` su instante; se muestra
+    // en rojo, arriba, durante 3 s (diagnóstico).
+    void mostrarDatos(const CalculoViaje &v, uint32_t ahora, const char *error = "",
+                      uint32_t tError = 0)
     {
         if (modo_ != MODO_NEGRO)
             return;
+
+        const bool hayError = error[0] != '\0' && (ahora - tError) < 3000;
+        char err[14];
+        strncpy(err, hayError ? error : "", sizeof err - 1);
+        err[sizeof err - 1] = '\0';
+        linea(4, err, &FreeSans9pt7b, 40, 24, rgb(COLOR_ROJO));
 
         char principal[16], unidad[12], medio[24], km[24];
         const ConsumoInstantaneo inst = v.instantaneo(ahora);
@@ -92,7 +101,7 @@ private:
     TFT_eSPI tft_ = TFT_eSPI();
     int8_t ultimo_[2] = {-1, -1};
 
-    char textos_[4][24] = {"", "", "", ""};
+    char textos_[5][24] = {"", "", "", "", ""};
 
     // Dibuja una línea centrada solo si su texto ha cambiado
     void linea(uint8_t i, const char *texto, const GFXfont *fuente, int16_t cy,
