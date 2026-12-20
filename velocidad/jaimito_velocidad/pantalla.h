@@ -4,6 +4,9 @@
 #include <TFT_eSPI.h>
 #include "config.h"
 #include "estado.h"
+#include "medidas.h"
+#include <string.h>
+#include <stdio.h>
 
 class PantallaEstado
 {
@@ -24,6 +27,8 @@ public:
             if (modo_ != MODO_NEGRO)
             {
                 tft_.fillScreen(TFT_BLACK);
+                for (auto &t : textos_)
+                    t[0] = '\0'; // fuerza redibujar los datos
                 modo_ = MODO_NEGRO;
             }
             return;
@@ -42,12 +47,67 @@ public:
         dibujar(1, "C", ind.c, encendido);
     }
 
+    // Datos de distancia y consumo sobre la pantalla negra (solo en CONECTADO).
+    // Instantáneo grande en el centro; consumo medio y km debajo.
+    void mostrarDatos(const CalculoViaje &v, uint32_t ahora)
+    {
+        if (modo_ != MODO_NEGRO)
+            return;
+
+        char principal[16], unidad[12], medio[24], km[24];
+        const ConsumoInstantaneo inst = v.instantaneo(ahora);
+        if (inst.tipo == ConsumoInstantaneo::L_100KM)
+        {
+            snprintf(principal, sizeof principal, "%.1f", inst.valor);
+            snprintf(unidad, sizeof unidad, "L/100km");
+        }
+        else if (inst.tipo == ConsumoInstantaneo::L_H)
+        {
+            snprintf(principal, sizeof principal, "%.1f", inst.valor);
+            snprintf(unidad, sizeof unidad, "L/h");
+        }
+        else
+        {
+            snprintf(principal, sizeof principal, "--");
+            snprintf(unidad, sizeof unidad, "L/100km");
+        }
+        const Valor m = v.medio();
+        if (m.disponible)
+            snprintf(medio, sizeof medio, "medio %.1f", m.valor);
+        else
+            snprintf(medio, sizeof medio, "medio --");
+        snprintf(km, sizeof km, "%.1f km", v.km());
+
+        const uint16_t blanco = TFT_WHITE;
+        linea(0, principal, &FreeSansBold24pt7b, 105, 50, blanco);
+        linea(1, unidad, &FreeSans18pt7b, 140, 30, rgb(COLOR_GRIS));
+        linea(2, medio, &FreeSans18pt7b, 175, 30, blanco);
+        linea(3, km, &FreeSans18pt7b, 205, 30, blanco);
+    }
+
 private:
     enum Modo : uint8_t { MODO_NINGUNO, MODO_CONEXION, MODO_NEGRO };
     static const int8_t APAGADO = 4;
     Modo modo_ = MODO_NINGUNO;
     TFT_eSPI tft_ = TFT_eSPI();
     int8_t ultimo_[2] = {-1, -1};
+
+    char textos_[4][24] = {"", "", "", ""};
+
+    // Dibuja una línea centrada solo si su texto ha cambiado
+    void linea(uint8_t i, const char *texto, const GFXfont *fuente, int16_t cy,
+               int16_t alto, uint16_t color)
+    {
+        if (strcmp(textos_[i], texto) == 0)
+            return;
+        strncpy(textos_[i], texto, sizeof textos_[i] - 1);
+        const int16_t ancho = 160; // cabe dentro del círculo a esa altura
+        tft_.fillRect(PANTALLA / 2 - ancho / 2, cy - alto / 2, ancho, alto, TFT_BLACK);
+        tft_.setFreeFont(fuente);
+        tft_.setTextDatum(MC_DATUM);
+        tft_.setTextColor(color);
+        tft_.drawString(texto, PANTALLA / 2, cy);
+    }
 
     uint16_t rgb(uint32_t c)
     {
