@@ -15,7 +15,7 @@
 
 - [x] 3.1 Implementar el caudal de combustible con la corrección por los ajustes (válidos si tienen menos de 15 s) y verificar con un test que 6 g/s da ≈1,97 L/h sin corrección y ≈2,07 L/h con +5 %
 - [x] 3.2 Implementar los litros acumulados sobre el mismo intervalo válido que la distancia y verificar con un test que un intervalo de 1 s a 2 L/h suma 0,00056 L y que un intervalo descartado no suma ni litros ni km
-- [x] 3.3 Implementar el consumo instantáneo con media móvil con factor de olvido (τ = 5 s; L/100 km, o L/h por debajo de 3 km/h, o no disponible) y verificar con un test el régimen constante (72 km/h a 5,4 L/h → 7,5 L/100 km), el cambio de régimen gradual, el caso parado, la caducidad a los 5 s y la reanudación tras un hueco
+- [x] 3.3 Implementar el consumo instantáneo con media móvil con factor de olvido (τ = 2,5 s; L/100 km, o L/h por debajo de 3 km/h, o no disponible) y verificar con un test el régimen constante (72 km/h a 5,4 L/h → 7,5 L/100 km), el cambio de régimen gradual, el caso parado, la caducidad a los 5 s y la reanudación tras un hueco
 - [x] 3.4 Implementar el consumo medio del viaje (no disponible por debajo de 0,1 km) y verificar con un test que 4 L y 50 km dan 8 L/100 km
 - [x] 3.5 Documentar en el README la fórmula del consumo y las constantes configurables, y verificar que coinciden con `config.h`
 

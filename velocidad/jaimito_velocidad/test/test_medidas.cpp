@@ -174,11 +174,11 @@ int main()
         CalculoViaje v;
         for (int i = 0; i <= 30; i++)
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(5.4));
-        for (int i = 31; i <= 35; i++) // 5 s = una constante de tiempo
+        for (int i = 31; i <= 35; i++) // 5 s = dos constantes de tiempo (tau = 2,5 s)
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(7.2));
         const double tras5s = v.instantaneo(35000).valor;
-        // el filtro ha recorrido ~63 % del salto (con un pequeño retraso del primer tramo)
-        assert(tras5s > 8.5 && tras5s < 9.1);
+        // el filtro ha recorrido ~86 % del salto (9,66 ideal; ~9,58 por el retraso del primer tramo)
+        assert(tras5s > 9.4 && tras5s < 9.7);
         for (int i = 36; i <= 65; i++) // 30 s más: ya está en el nuevo régimen
             v.registrarCiclo(i * 1000, true, 72, true, mafPara(7.2));
         assert(cerca(v.instantaneo(65000).valor, 10.0, 0.02));

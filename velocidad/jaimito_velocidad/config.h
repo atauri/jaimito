@@ -35,7 +35,7 @@ const uint32_t PERIODO_RESUMEN_MS = 5000;      // resumen por el puerto serie
 const uint32_t REINTENTO_ECU_MS = 2000;        // ECU sin responder (contacto quitado)
 const uint32_t MAX_ENTRE_LECTURAS_MS = 3000;   // más separación: el intervalo no cuenta
 const uint32_t AJUSTES_VIGENCIA_MS = 15000;    // edad máxima de los ajustes para corregir
-const uint32_t CONSTANTE_OLVIDO_MS = 5000;       // constante de tiempo tau del consumo instantáneo (lambda = e^(-dt/tau))
+const uint32_t CONSTANTE_OLVIDO_MS = 2500;       // constante de tiempo tau del consumo instantáneo (lambda = e^(-dt/tau))
 const uint32_t CADUCIDAD_INSTANTANEO_MS = 5000;  // sin intervalos válidos durante este tiempo, no disponible
 const double VELOCIDAD_MINIMA_L100_KMH = 3.0;  // por debajo se ofrece L/h
 const double KM_MINIMOS_MEDIO = 0.1;           // antes de esto, consumo medio no disponible

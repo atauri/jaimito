@@ -55,7 +55,7 @@ El sistema SHALL acumular los litros consumidos en el viaje sumando, en cada int
 - **THEN** los litros acumulados se mantienen y el periodo sin conexión no suma litros
 
 ### Requirement: Consumo instantáneo
-El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media móvil con factor de olvido sobre litros, kilómetros y tiempo, con una constante de tiempo τ configurable (inicialmente 5 s), y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media filtrada sea inferior a 3 km/h.
+El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media móvil con factor de olvido sobre litros, kilómetros y tiempo, con una constante de tiempo τ configurable (inicialmente 2,5 s), y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media filtrada sea inferior a 3 km/h.
 
 #### Scenario: Factor de olvido
 - **WHEN** termina un intervalo válido de duración Δt
@@ -67,7 +67,7 @@ El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media 
 
 #### Scenario: Cambio de régimen
 - **WHEN** el consumo pasa de 7,5 a 10 L/100 km de forma sostenida
-- **THEN** el valor mostrado se acerca al nuevo régimen de forma gradual, recorriendo aproximadamente el 63 % del salto tras τ (5 s) y quedando prácticamente en 10 L/100 km tras unos 30 s
+- **THEN** el valor mostrado se acerca al nuevo régimen de forma gradual, recorriendo aproximadamente el 63 % del salto tras τ (2,5 s) y quedando prácticamente en 10 L/100 km tras unos 15 s
 
 #### Scenario: Vehículo parado o casi parado
 - **WHEN** la velocidad media filtrada es inferior a 3 km/h

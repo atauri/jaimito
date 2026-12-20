@@ -60,7 +60,7 @@ Un intervalo cuenta solo si hay velocidad **y** caudal de aire válidos en sus d
 
 ### 6. Consumo instantáneo con media móvil con factor de olvido
 
-En cada intervalo válido, los litros, los km y los segundos acumulados se multiplican por λ = e^(−Δt/τ) y se les suma los del intervalo (τ = 5 s, configurable). El consumo es 100 × litros filtrados / km filtrados, y por debajo de 3 km/h de velocidad media filtrada se ofrece L/h. Si pasan 5 s sin intervalos válidos se indica como no disponible, y al reanudarse el filtro empieza de cero.
+En cada intervalo válido, los litros, los km y los segundos acumulados se multiplican por λ = e^(−Δt/τ) y se les suma los del intervalo (τ = 2,5 s, configurable). El consumo es 100 × litros filtrados / km filtrados, y por debajo de 3 km/h de velocidad media filtrada se ofrece L/h. Si pasan 5 s sin intervalos válidos se indica como no disponible, y al reanudarse el filtro empieza de cero.
 
 - **Por qué**: a 1 s el cociente es muy ruidoso, y el filtro exponencial suaviza sin saltos bruscos cuando un intervalo sale de una ventana. Filtrar litros y km antes de dividir pondera mejor que promediar cocientes y evita que a baja velocidad el cociente se dispare. λ usa el tiempo real, así que no depende de que el ciclo sea de 1 s.
 - **Alternativa**: ventana fija de 5 s. Se descarta porque el valor da saltos cuando un intervalo entra o sale, y necesita dos ciclos válidos seguidos dentro de la ventana, lo que con lecturas fallidas se traduce en muchos `--`.
