@@ -38,6 +38,15 @@ La conexión con el ELM327 se da por buena cuando responde a un comando AT (por 
 - **Por qué**: el ELM327 Wi-Fi puede aceptar el socket sin estar listo. Con respuesta AT se sabe que el dispositivo está operativo.
 - **Alternativa**: confiar en la apertura del socket. Se descarta por dar falsos "conectado".
 
+### 3b. Sockets no bloqueantes y vigilancia con latido
+
+`WiFiClient::connect()` bloquea hasta su tiempo de espera, lo que congelaría el parpadeo. Se usan sockets lwIP en modo no bloqueante (`connect` con `EINPROGRESS` y `select` con tiempo 0 en cada vuelta del bucle), sin librerías adicionales.
+
+Con la conexión establecida, un latido (comando AT cada 1 s, respuesta en menos de 0,8 s) detecta la pérdida del ELM327 en un máximo de 1,8 s. Sin él, desenchufar el ELM327 no cierra el socket y la Wi-Fi tarda varios segundos en notarlo, por lo que no se cumpliría el límite de 2 s.
+
+- **Por qué**: el requisito de coherencia exige no esperar a consultas de datos, que además quedan fuera de este cambio.
+- **Alternativa**: confiar en `connected()` o en el evento de desconexión Wi-Fi. Se descarta por lenta e incierta.
+
 ### 4. Parámetros por defecto en constantes
 
 SSID, contraseña, IP, puerto, tiempo de espera (valor inicial de 3 s) y pausa entre reintentos (valor inicial de 2 s) se definen en un único fichero de configuración.
@@ -56,6 +65,8 @@ La pantalla calcula color y parpadeo a partir del estado actual:
 | `CONECTADO` | verde | verde |
 | Fallo/pérdida de Wi-Fi | rojo | gris |
 | Fallo/pérdida con el ELM327 | verde | rojo |
+
+En `CONECTADO` no se muestran los indicadores: la pantalla pasa a negro (`#000000`) y queda libre para los datos de otra spec. La fila `CONECTADO` solo describe el estado lógico.
 
 Parpadeo a 2 Hz (500 ms por ciclo), alternando entre el color ámbar y apagado u oscurecido.
 

@@ -57,6 +57,13 @@ El sistema SHALL reintentar de forma indefinida y sin intervención del usuario 
 - **WHEN** la Wi-Fi está conectada pero la conexión con el ELM327 falla
 - **THEN** el sistema reintenta solo la conexión con el ELM327, sin reiniciar la Wi-Fi
 
+### Requirement: Vigilancia activa de la conexión
+Mientras la conexión con el ELM327 esté establecida, el sistema SHALL comprobar periódicamente que el dispositivo sigue respondiendo (un comando AT cada 1 s, con un tiempo máximo de respuesta de 0,8 s), sin depender de las consultas de datos del coche.
+
+#### Scenario: ELM327 desenchufado
+- **WHEN** el ELM327 deja de responder sin cerrar el socket
+- **THEN** el sistema da la conexión por perdida en un máximo de 2 segundos
+
 ### Requirement: Recuperación ante pérdida de enlace
 El sistema SHALL detectar la pérdida de la Wi-Fi o de la conexión con el ELM327 y SHALL reanudar la secuencia de conexión desde la fase afectada.
 

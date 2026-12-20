@@ -2,22 +2,34 @@
 
 ## Purpose
 
-Define los indicadores visuales **W** y **C** de la pantalla, que muestran de un vistazo el estado de la conexión Wi-Fi y de la conexión con el ELM327.
+Define la pantalla de conexión con los indicadores visuales **W** y **C**, que muestran de un vistazo el estado de la conexión Wi-Fi y de la conexión con el ELM327, y el paso a la pantalla negra que sigue cuando el ELM327 está conectado.
 
 ## ADDED Requirements
 
+### Requirement: Pantalla de conexión solo durante la conexión
+La pantalla de conexión (fondo y letras W y C) SHALL mostrarse únicamente mientras el ELM327 no esté conectado. Cuando la conexión con el ELM327 quede establecida, la interfaz SHALL pasar a una pantalla de fondo negro (`#000000`) sin indicadores, destinada a los datos que defina otra spec.
+
+#### Scenario: Conexión establecida
+- **WHEN** el ELM327 responde al comando AT y el sistema pasa a `CONECTADO`
+- **THEN** la pantalla de conexión desaparece
+- **AND** se muestra la pantalla negra, sin las letras W y C
+
+#### Scenario: Conexión perdida
+- **WHEN** se pierde la conexión con el ELM327 o la Wi-Fi estando en la pantalla negra
+- **THEN** se vuelve a mostrar la pantalla de conexión con los indicadores en el estado que corresponda
+
 ### Requirement: Dos indicadores de estado
-La interfaz SHALL mostrar siempre dos letras: **W** para el estado de la Wi-Fi y **C** para el estado de la conexión con el ELM327.
+Mientras se muestra la pantalla de conexión, la interfaz SHALL mostrar siempre dos letras: **W** para el estado de la Wi-Fi y **C** para el estado de la conexión con el ELM327.
 
 #### Scenario: Indicadores visibles
-- **WHEN** la pantalla está encendida, sea cual sea el estado de la conexión
+- **WHEN** la pantalla de conexión está visible, sea cual sea la fase de la conexión
 - **THEN** se muestran las letras W y C
 
 ### Requirement: Color semántico por estado
 Cada letra SHALL mostrarse en un color que indique su estado: gris si está inactiva, ámbar si se está intentando conectar, verde si está conectada y rojo si ha fallado o se ha perdido.
 
-#### Scenario: Conexión establecida
-- **WHEN** la Wi-Fi está conectada
+#### Scenario: Wi-Fi conectada
+- **WHEN** la Wi-Fi está conectada y el ELM327 aún no
 - **THEN** la letra W se muestra en verde fijo
 
 #### Scenario: Fase pendiente
@@ -39,9 +51,13 @@ La letra correspondiente a la fase en curso SHALL parpadear en color ámbar mien
 - **WHEN** la Wi-Fi está conectada y el sistema intenta conectar con el ELM327
 - **THEN** la letra W permanece en verde fijo y la letra C parpadea en ámbar
 
-#### Scenario: Fin del intento
-- **WHEN** el intento termina con éxito
-- **THEN** la letra pasa a verde fijo sin parpadear
+#### Scenario: Fin del intento de Wi-Fi
+- **WHEN** el intento de conexión Wi-Fi termina con éxito
+- **THEN** la letra W pasa a verde fijo sin parpadear
+
+#### Scenario: Fin del intento con el ELM327
+- **WHEN** el intento de conexión con el ELM327 termina con éxito
+- **THEN** se pasa a la pantalla negra y dejan de mostrarse las letras
 
 ### Requirement: Aspecto y posición de los indicadores
 Los indicadores SHALL respetar el diseño de Figma (`jaimito_consumo`, frames `Ellipse 3` y `status`), definido sobre un lienzo circular de 240x240 px.
@@ -67,4 +83,4 @@ Los indicadores SHALL reflejar el estado real de la conexión y SHALL actualizar
 
 #### Scenario: Corte de la conexión
 - **WHEN** la conexión con el ELM327 se pierde
-- **THEN** la letra C deja de ser verde en un plazo máximo de 2 segundos
+- **THEN** la pantalla negra se sustituye por la pantalla de conexión, con la letra C en rojo, en un plazo máximo de 2 segundos
