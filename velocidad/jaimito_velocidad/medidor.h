@@ -54,7 +54,10 @@ public:
             if (!c.consultaLibre())
                 return;
             if (c.enviarConsulta(comando(), timeout()))
+            {
                 esperando_ = true;
+                tConsulta_ = ahora;
+            }
             return;
         }
 
@@ -83,6 +86,7 @@ private:
     uint32_t tCiclo_ = 0;    // inicio del ciclo en curso
     uint32_t tAjustes_ = 0;  // última lectura de ajustes
     uint32_t tEspera_ = 0;   // reintento de la ECU
+    uint32_t tConsulta_ = 0; // envío de la consulta en curso (diagnóstico)
 
     bool velocidadOk_ = false;
     double kmh_ = 0.0;
@@ -125,6 +129,19 @@ private:
         return TIMEOUT_CONSULTA_MS;
     }
 
+    // Diagnóstico: muestra por serie la respuesta cruda de una lectura inválida
+    // (con los saltos de línea visibles) y lo que tardó en llegar.
+    void registrarInvalida(const char *cmd, uint32_t ahora)
+    {
+        char limpia[sizeof(resp_)];
+        size_t n = 0;
+        for (const char *p = resp_; *p && n < sizeof(limpia) - 1; ++p)
+            limpia[n++] = (*p == '\r' || *p == '\n') ? '|' : *p;
+        limpia[n] = '\0';
+        Serial.printf("[invalida %s] '%s' (%lu ms)\n", cmd, limpia,
+                      (unsigned long)(ahora - tConsulta_));
+    }
+
     void procesar(uint32_t ahora)
     {
         switch (fase_)
@@ -155,6 +172,8 @@ private:
 
         case VELOCIDAD:
             velocidadOk_ = decodificarVelocidad(resp_, &kmh_);
+            if (!velocidadOk_)
+                registrarInvalida("010D", ahora);
             fase_ = CAUDAL_AIRE;
             break;
 
@@ -162,6 +181,8 @@ private:
         {
             double mafGs = 0.0;
             const bool mafOk = decodificarMaf(resp_, &mafGs);
+            if (!mafOk)
+                registrarInvalida("0110", ahora);
             viaje_.registrarCiclo(ahora, velocidadOk_, kmh_, mafOk, mafGs);
             fase_ = (ahora - tAjustes_ >= PERIODO_AJUSTES_MS) ? AJUSTE_CORTO : ESPERA;
             break;
