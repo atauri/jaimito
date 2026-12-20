@@ -53,6 +53,7 @@ public:
         if (!velocidadOk || !mafOk)
         {
             previo_.valido = false;
+            fallos_++;
             return;
         }
 
@@ -62,8 +63,12 @@ public:
         tLh_ = t;
         hayLh_ = true;
 
+        if (previo_.valido && (t - previo_.t) > MAX_ENTRE_LECTURAS_MS)
+            huecos_++;
         if (previo_.valido && (t - previo_.t) <= MAX_ENTRE_LECTURAS_MS)
         {
+            sumaPeriodoMs_ += t - previo_.t;
+            intervalos_++;
             const double dtS = (t - previo_.t) / 1000.0;
             const double dKm = (previo_.kmh + kmh) / 2.0 * dtS / 3600.0;
             const double dL = (previo_.lh + lh) / 2.0 * dtS / 3600.0;
@@ -84,6 +89,13 @@ public:
         previo_.valido = false;
         hayLh_ = false;
     }
+
+    // Diagnóstico: ciclos sin lectura válida, intervalos descartados por pasar de
+    // MAX_ENTRE_LECTURAS_MS, intervalos sumados y su periodo medio (ms)
+    uint32_t fallos() const { return fallos_; }
+    uint32_t huecos() const { return huecos_; }
+    uint32_t intervalos() const { return intervalos_; }
+    uint32_t periodoMedioMs() const { return intervalos_ ? sumaPeriodoMs_ / intervalos_ : 0; }
 
     double km() const { return km_; }
     double litros() const { return litros_; }
@@ -146,6 +158,7 @@ private:
 
     double km_ = 0.0;
     double litros_ = 0.0;
+    uint32_t fallos_ = 0, huecos_ = 0, intervalos_ = 0, sumaPeriodoMs_ = 0;
     Previo previo_ = {false, 0, 0.0, 0.0};
 
     double ajustePct_ = 0.0;

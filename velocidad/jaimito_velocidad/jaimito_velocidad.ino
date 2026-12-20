@@ -23,7 +23,9 @@ void imprimirResumen(uint32_t ahora)
     const ConsumoInstantaneo inst = v.instantaneo(ahora);
     const Valor medio = v.medio();
 
-    Serial.printf("km=%.3f  litros=%.4f  ", v.km(), v.litros());
+    Serial.printf("km=%.3f  litros=%.4f  [ok=%u fallos=%u huecos=%u T=%ums]  ", v.km(), v.litros(),
+                  (unsigned)v.intervalos(), (unsigned)v.fallos(), (unsigned)v.huecos(),
+                  (unsigned)v.periodoMedioMs());
     if (lh.disponible)
         Serial.printf("L/h=%.2f  ", lh.valor);
     else
