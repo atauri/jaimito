@@ -70,6 +70,20 @@ Un **intervalo** es el tiempo entre dos ciclos consecutivos con velocidad **y** 
 
 Con `MAF` en g/s, `14,7` la relación aire/combustible estequiométrica, `745` la densidad de la gasolina en g/L, y `STFT` y `LTFT` los ajustes de combustible (`06` y `07`) en %, que solo se aplican si tienen menos de 15 s. Sin ajustes recientes no hay corrección. El viaje empieza al encender el microcontrolador y los acumulados no se guardan al apagar.
 
+### Cuánto pesa una muestra en el consumo instantáneo
+
+El peso de una muestra decae como `e^(−t/τ)`, donde `t` es su edad y `τ` es `CONSTANTE_OLVIDO_MS`. Con `τ = 5 s`:
+
+| Edad de la muestra | Peso restante |
+| --- | --- |
+| 5 s (1 τ) | 37 % |
+| 10 s (2 τ) | 14 % |
+| 11,5 s (2,3 τ) | 10 % |
+| 15 s (3 τ) | 5 % |
+| 25 s (5 τ) | 0,7 % |
+
+Una muestra pesa menos de una décima a partir de `ln(10) × τ ≈ 2,3 × τ`, es decir, unos 11,5 s. Ante un cambio de régimen, el valor mostrado recorre el 63 % del salto en `τ` (5 s) y queda prácticamente asentado en unos 25–30 s. Para que reaccione más rápido se baja `τ` (con 3 s, el peso baja de una décima a los 7 s) y para suavizarlo más se sube.
+
 Constantes configurables en [config.h](jaimito_velocidad/config.h):
 
 | Constante | Valor | Significado |
