@@ -97,6 +97,21 @@ public:
     uint32_t intervalos() const { return intervalos_; }
     uint32_t periodoMedioMs() const { return intervalos_ ? sumaPeriodoMs_ / intervalos_ : 0; }
 
+    // Acumulados guardados: se restauran al arrancar y el cálculo continúa desde
+    // ellos (specs persistencia-acumulados y reinicio-acumulados).
+    void restaurar(double km, double litros)
+    {
+        km_ = km;
+        litros_ = litros;
+    }
+
+    // Puesta a cero de km y litros acumulados; el filtro del instantáneo no cambia
+    void reiniciar()
+    {
+        km_ = 0.0;
+        litros_ = 0.0;
+    }
+
     double km() const { return km_; }
     double litros() const { return litros_; }
 

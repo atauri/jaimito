@@ -226,6 +226,40 @@ int main()
         assert(cerca(v.medio().valor, 8.0, 1e-9));
     }
 
+    // ---------- Acumulados guardados: restaurar y poner a cero (tarea 1.3) ----------
+    {   // Lo nuevo se suma a lo restaurado y el medio usa los acumulados totales
+        CalculoViaje v;
+        v.restaurar(320.0, 25.6); // 8 L/100 km acumulados
+        assert(cerca(v.km(), 320.0) && cerca(v.litros(), 25.6));
+        assert(v.medio().disponible && cerca(v.medio().valor, 8.0, 1e-9));
+        for (int i = 0; i <= 3; i++) // 3 s a 100 km/h y 8 L/h
+            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
+        assert(cerca(v.km(), 320.0 + 3.0 * 100.0 / 3600.0, 1e-9));
+        assert(cerca(v.litros(), 25.6 + 3.0 * 8.0 / 3600.0, 1e-9));
+        assert(cerca(v.medio().valor, 8.0, 1e-6)); // mismo régimen: el medio no cambia
+    }
+    {   // El consumo medio es de todo lo acumulado, no solo de este encendido
+        CalculoViaje v;
+        v.restaurar(100.0, 10.0); // 10 L/100 km
+        for (int i = 0; i <= 180; i++) // 5 km a 8 L/100 km
+            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
+        const double esperado = 100.0 * (10.0 + 0.4) / (100.0 + 5.0);
+        assert(cerca(v.medio().valor, esperado, 1e-6));
+    }
+    {   // Poner a cero: km y litros a 0 y el medio no disponible hasta 0,1 km
+        CalculoViaje v;
+        v.restaurar(320.0, 25.6);
+        v.reiniciar();
+        assert(v.km() == 0.0 && v.litros() == 0.0);
+        assert(!v.medio().disponible);
+        for (int i = 0; i <= 3; i++) // 0,083 km: aún por debajo de 0,1
+            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
+        assert(!v.medio().disponible);
+        for (int i = 4; i <= 6; i++)
+            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
+        assert(v.km() >= KM_MINIMOS_MEDIO && v.medio().disponible);
+    }
+
     std::puts("OK: medidas.h");
     return 0;
 }

@@ -49,6 +49,13 @@ public:
         dibujar(1, "C", ind.c, encendido);
     }
 
+    // Táctil: true si hay un toque y sus coordenadas (driver CHSC6X de Seeed_GFX).
+    // Solo tiene sentido con la pantalla de datos activa.
+    bool leerToque(int32_t *x, int32_t *y)
+    {
+        return modo_ == MODO_DATOS && tft_.getTouch(x, y);
+    }
+
     // Valores de la pantalla de datos. `error` es la última respuesta inválida y
     // `tError` su instante; se muestra en rojo, arriba, durante 3 s (diagnóstico).
     void mostrarDatos(const CalculoViaje &v, uint32_t ahora, const char *error = "",

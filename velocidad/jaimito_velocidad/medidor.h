@@ -17,6 +17,15 @@ public:
     const CalculoViaje &viaje() const { return viaje_; }
     bool enCiclo() const { return fase_ >= ESPERA; }
 
+    // Para restaurar o poner a cero los acumulados desde el firmware
+    CalculoViaje &viajeEditable() { return viaje_; }
+
+    // Última lectura de velocidad y cuántas se han recibido (válidas o no), para
+    // decidir cuándo guardar (persistencia.h) y si se puede poner a cero
+    uint32_t lecturasVelocidad() const { return nVelocidad_; }
+    bool velocidadValida() const { return velocidadOk_; }
+    double velocidadKmh() const { return kmh_; }
+
     // Última respuesta inválida (texto corto) y cuándo ocurrió; "" si no ha habido
     const char *ultimaInvalida() const { return invalida_; }
     uint32_t tUltimaInvalida() const { return tInvalida_; }
@@ -94,6 +103,7 @@ private:
     char invalida_[24] = ""; // última respuesta inválida, para la pantalla
     uint32_t tInvalida_ = 0;
 
+    uint32_t nVelocidad_ = 0; // lecturas de velocidad recibidas
     bool velocidadOk_ = false;
     double kmh_ = 0.0;
     double ajusteCorto_ = 0.0;
@@ -197,6 +207,7 @@ private:
 
         case VELOCIDAD:
             velocidadOk_ = decodificarVelocidad(resp_, &kmh_);
+            nVelocidad_++;
             if (!velocidadOk_)
                 registrarInvalida("010D", ahora);
             fase_ = CAUDAL_AIRE;

@@ -101,6 +101,18 @@ Constantes configurables en [config.h](jaimito_velocidad/config.h):
 
 Por el puerto serie sale cada 5 s un resumen: `km`, `litros`, `L/h`, consumo instantáneo (L/h) y consumo medio (L/100 km) (`--` si no está disponible).
 
+### Guardado de los acumulados
+
+Los km y los litros acumulados se guardan en la flash del ESP32 (`Preferences`, espacio `jaimito`) y se restauran al arrancar, así que `km totales` y `litros totales` son acumulados entre encendidos y el consumo medio es el de todo lo acumulado desde el último reinicio.
+
+* **Cuándo se guarda:** una sola vez cada vez que el vehículo se detiene, es decir, con la velocidad leída en 0. No vuelve a guardar hasta que la velocidad deje de ser 0 y el vehículo se pare de nuevo. Con una lectura de velocidad no válida no se guarda.
+* **Formato:** un solo registro de 16 bytes con la versión, los km en metros, los litros en mililitros y una suma de control. Si al arrancar falta, la versión no coincide o la suma de control no cuadra, se empieza a 0 y se avisa por el puerto serie.
+* **Si falla la escritura:** se registra por el puerto serie y se reintenta en la siguiente parada.
+* **Corte en marcha:** no se contempla. Si se corta la corriente con el vehículo en movimiento, se pierde lo acumulado desde la última parada.
+* **Poner a cero:** una pulsación de 2 s sin soltar en el cuadrante de abajo a la izquierda (`km totales` y `litros totales`), solo con la velocidad en 0. Sin aviso visual. Los acumulados a cero se guardan al instante, y el consumo medio queda como no disponible hasta recorrer 0,1 km.
+
+Código: [registro.h](jaimito_velocidad/registro.h), [persistencia.h](jaimito_velocidad/persistencia.h), [pulsacion.h](jaimito_velocidad/pulsacion.h) y [almacen.h](jaimito_velocidad/almacen.h) (el único que toca la flash). Las zonas y los tiempos de la pulsación están en [config.h](jaimito_velocidad/config.h): `ZONA_REINICIO_*`, `PULSACION_LARGA_MS` (2000), `SOLTAR_MS` (100) y `PERIODO_TACTIL_MS` (20).
+
 ### Pantalla de datos
 
 Mientras hay conexión con el ELM327 se muestra la pantalla del diseño Figma `jaimito_consumo` (frame `Consumo y km`): un círculo de 240 px con cuatro cuadrantes en damero. Cada dato se deduce del nombre de su frame:

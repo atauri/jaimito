@@ -8,10 +8,18 @@
 #include "conexion.h"
 #include "pantalla.h"
 #include "medidor.h"
+#include "almacen.h"
+#include "persistencia.h"
+#include "pulsacion.h"
 
 Conexion conexion;
 PantallaEstado pantalla;
 Medidor medidor;
+Almacen almacen;
+Persistencia persistencia;
+Pulsacion pulsacion;
+uint32_t ultimasLecturasVel = 0; // lecturas de velocidad ya tratadas
+uint32_t tTactil = 0;
 Estado ultimoEstado = CONECTADO; // fuerza el primer registro
 uint32_t tResumen = 0;
 
@@ -43,6 +51,12 @@ void imprimirResumen(uint32_t ahora)
 void setup()
 {
     Serial.begin(115200);
+
+    // Acumulados guardados: el cálculo continúa desde ellos
+    double km = 0.0, litros = 0.0;
+    almacen.restaurar(&km, &litros);
+    medidor.viajeEditable().restaurar(km, litros);
+
     pantalla.begin();
     conexion.begin();
     pantalla.actualizar(conexion.estado(), conexion.indicadores(), millis());
@@ -57,6 +71,30 @@ void loop()
     if (conexion.estado() == CONECTADO)
         pantalla.mostrarDatos(medidor.viaje(), ahora, medidor.ultimaInvalida(),
                               medidor.tUltimaInvalida());
+
+    // Guardar al detenerse: una vez por parada, tras cada lectura de velocidad
+    if (medidor.lecturasVelocidad() != ultimasLecturasVel)
+    {
+        ultimasLecturasVel = medidor.lecturasVelocidad();
+        if (persistencia.registrarVelocidad(medidor.velocidadValida(), medidor.velocidadKmh()))
+            almacen.guardar(medidor.viaje().km(), medidor.viaje().litros());
+    }
+
+    // Pulsación larga en la zona de km y litros: poner a cero y guardar al instante
+    if (ahora - tTactil >= PERIODO_TACTIL_MS)
+    {
+        tTactil = ahora;
+        int32_t x = 0, y = 0;
+        const bool toque = pantalla.leerToque(&x, &y);
+        if (pulsacion.actualizar(toque, x, y, medidor.velocidadValida(),
+                                 medidor.velocidadKmh(), ahora))
+        {
+            medidor.viajeEditable().reiniciar();
+            almacen.guardar(0.0, 0.0);
+            persistencia.marcarGuardado();
+            Serial.println("acumulados puestos a cero");
+        }
+    }
 
     if (conexion.estado() == CONECTADO && medidor.enCiclo() && ahora - tResumen >= PERIODO_RESUMEN_MS)
     {

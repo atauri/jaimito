@@ -83,5 +83,13 @@ const int16_t KM_X = 91, KM_BASE = 161, KM_UNI_X = 113, KM_UNI_BASE = 155;
 // "litros totales": valor alineado a la izquierda, unidad L a la derecha
 const int16_t LITROS_X = 58, LITROS_BASE = 185, LITROS_UNI_X = 113, LITROS_UNI_BASE = 183;
 
+// ---------- Puesta a cero con pulsación larga (cambio guardar-km-y-litros) ----------
+// Zona táctil: cuadrante de abajo a la izquierda (km totales y litros totales)
+const int16_t ZONA_REINICIO_X0 = 0, ZONA_REINICIO_X1 = 120;
+const int16_t ZONA_REINICIO_Y0 = 120, ZONA_REINICIO_Y1 = 240;
+const uint32_t PULSACION_LARGA_MS = 2000;  // tiempo que hay que mantener pulsado
+const uint32_t SOLTAR_MS = 100;            // sin toque durante este tiempo = soltó
+const uint32_t PERIODO_TACTIL_MS = 20;     // cada cuánto se lee el táctil
+
 // Línea de diagnóstico con la última respuesta inválida (no está en el diseño)
 const int16_t ERROR_BASE = 36;
