@@ -23,6 +23,82 @@ public:
     bool fallo() const { return fallo_; }
     Indicadores indicadores() const { return indicadoresPara(estado_, fallo_); }
 
+    // ---------- Consultas al ELM327 (con la conexión establecida) ----------
+    // Mientras hay una consulta en curso se suspende el latido: la propia
+    // consulta hace de vigilancia (su tiempo de espera da la conexión por perdida).
+    bool consultaLibre() const
+    {
+        return estado_ == CONECTADO && !consulta_ && !esperandoLatido_;
+    }
+
+    bool enviarConsulta(const char *cmd, uint32_t timeoutMs)
+    {
+        if (!consultaLibre())
+            return false;
+        leerPrompt(); // descarta restos
+        // Comando y retorno de carro en una sola escritura: en dos paquetes
+        // algunos adaptadores Wi-Fi responden "?" al comando incompleto.
+        char linea[32];
+        const int len = snprintf(linea, sizeof linea, "%s\r", cmd);
+        if (len <= 0 || len >= (int)sizeof linea || send(fd_, linea, len, 0) != len)
+        {
+            perdida(millis());
+            return false;
+        }
+        consulta_ = true;
+        rxLen_ = 0;
+        tEnvio_ = millis();
+        timeoutConsulta_ = timeoutMs;
+        return true;
+    }
+
+    // 1: respuesta completa copiada en `out`; 0: aún no; <0: error (la
+    // conexión se da por perdida y el estado vuelve a ELM_CONECTANDO).
+    int leerConsulta(char *out, size_t max)
+    {
+        if (!consulta_)
+            return -1;
+        const uint32_t ahora = millis();
+        bool prompt = false;
+        for (;;)
+        {
+            char tmp[48];
+            const int n = recv(fd_, tmp, sizeof(tmp), MSG_DONTWAIT);
+            if (n > 0)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (tmp[i] == '>')
+                        prompt = true;
+                    else if (rxLen_ < sizeof(rxBuf_) - 1)
+                        rxBuf_[rxLen_++] = tmp[i];
+                }
+                continue;
+            }
+            if (n == 0 || (errno != EWOULDBLOCK && errno != EAGAIN))
+            {
+                perdida(ahora);
+                return -1;
+            }
+            break;
+        }
+        if (prompt)
+        {
+            rxBuf_[rxLen_] = 0;
+            strncpy(out, rxBuf_, max - 1);
+            out[max - 1] = 0;
+            consulta_ = false;
+            tLatido_ = ahora;
+            return 1;
+        }
+        if (ahora - tEnvio_ >= timeoutConsulta_)
+        {
+            perdida(ahora);
+            return -1;
+        }
+        return 0;
+    }
+
     void actualizar()
     {
         const uint32_t ahora = millis();
@@ -59,6 +135,10 @@ private:
     bool fallo_ = false;
     bool intentando_ = false;
     bool esperandoLatido_ = false;
+    bool consulta_ = false;
+    char rxBuf_[160];
+    size_t rxLen_ = 0;
+    uint32_t timeoutConsulta_ = 0;
     int fd_ = -1;
     uint32_t tInicio_ = 0;  // inicio del intento en curso
     uint32_t tFallo_ = 0;   // momento del último fallo
@@ -69,6 +149,7 @@ private:
     {
         intentando_ = false;
         esperandoLatido_ = false;
+        consulta_ = false;
         sub_ = SF_NINGUNA;
         fallo_ = true;
         tFallo_ = ahora;
@@ -185,6 +266,8 @@ private:
     // ---------- Vigilancia con latido ----------
     void vigilar(uint32_t ahora)
     {
+        if (consulta_)
+            return; // la consulta en curso hace de latido
         if (!esperandoLatido_)
         {
             if (ahora - tLatido_ < LATIDO_INTERVALO_MS)
@@ -255,11 +338,13 @@ private:
         }
     }
 
-    bool enviarAT()
+    bool enviar(const char *texto)
     {
-        const int n = strlen(COMANDO_AT);
-        return send(fd_, COMANDO_AT, n, 0) == n;
+        const int n = strlen(texto);
+        return send(fd_, texto, n, 0) == n;
     }
+
+    bool enviarAT() { return enviar(COMANDO_AT); }
 
     // Lee todo lo disponible. >0: llegó el prompt '>'; 0: aún no;
     // <0: el socket se cerró o dio error.

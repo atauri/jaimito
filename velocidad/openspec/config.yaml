@@ -22,6 +22,22 @@ context: |
 githubCopilot:
   cloudAgent: false
 
+rules:
+  proposal:
+    - Escribe una sola sección cada vez y para para que el usuario la revise; nunca más de 5 párrafos seguidos.
+    - Antes de escribirla, pregunta por el stack tecnológico y por los elementos de interfaz implicados; no los supongas.
+    - Indica siempre qué queda fuera de alcance.
+  specs:
+    - Escribe un solo requisito (con sus escenarios) cada vez y para para que el usuario lo revise; nunca más de 5 párrafos seguidos.
+    - Antes de escribir los requisitos, pregunta qué elementos de interfaz se asocian a cada uno (dato, posición, unidad, colores, comportamiento si no hay dato).
+    - Un requisito por comportamiento, con escenarios breves y verificables.
+  design:
+    - Escribe una sola decisión o sección cada vez y para para que el usuario la revise; nunca más de 5 párrafos seguidos.
+    - Antes de escribirlo, pregunta por el stack tecnológico (placa, librerías, fuentes, protocolos) y confírmalo; no lo deduzcas del repositorio.
+  tasks:
+    - Escribe un solo grupo de tareas cada vez y para para que el usuario lo revise.
+    - Tareas pequeñas, cada una con su verificación.
+
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
 # Example:
