@@ -21,6 +21,9 @@ const uint32_t LATIDO_TIMEOUT_MS = 800;
 // Comando AT de validación y latido; basta con recibir el prompt '>'
 const char COMANDO_AT[] = "ATI\r";
 
+// Pruebas: tiempo que se muestra cada PID descubierto
+const uint32_t TIEMPO_PID_MS = 2000;
+
 // ---------- Interfaz (Figma jaimito_consumo, nodos 6:3 y 6:7) ----------
 const int16_t PANTALLA = 240;            // lienzo circular 240x240
 const uint32_t COLOR_FONDO = 0x434D5B;

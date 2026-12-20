@@ -42,6 +42,39 @@ public:
         dibujar(1, "C", ind.c, encendido);
     }
 
+    // Las dos vistas siguientes se dibujan sobre la pantalla negra: llamar solo
+    // en CONECTADO, después de actualizar().
+
+    // Mensaje de estado centrado (p. ej. "Consultando PIDs...")
+    void mostrarTexto(const char *texto)
+    {
+        tft_.fillScreen(TFT_BLACK);
+        tft_.setTextDatum(MC_DATUM);
+        tft_.setTextSize(1);
+        tft_.setTextColor(rgb(COLOR_GRIS), TFT_BLACK);
+        tft_.drawString(texto, 120, 120, 2);
+    }
+
+    // Un PID grande y centrado, con su posición ("3/17") debajo
+    void mostrarPid(uint8_t pid, uint8_t indice, uint8_t total)
+    {
+        tft_.fillScreen(TFT_BLACK);
+        tft_.setTextDatum(MC_DATUM);
+
+        char hex[4];
+        snprintf(hex, sizeof(hex), "%02X", pid);
+        tft_.setFreeFont(&FreeSansBold24pt7b);
+        tft_.setTextSize(2);
+        tft_.setTextColor(rgb(COLOR_VERDE), TFT_BLACK);
+        tft_.drawString(hex, 120, 112);
+
+        char pos[12];
+        snprintf(pos, sizeof(pos), "%u/%u", indice + 1, total);
+        tft_.setTextSize(1);
+        tft_.setTextColor(rgb(COLOR_GRIS), TFT_BLACK);
+        tft_.drawString(pos, 120, 190, 2);
+    }
+
 private:
     enum Modo : uint8_t { MODO_NINGUNO, MODO_CONEXION, MODO_NEGRO };
     static const int8_t APAGADO = 4;
