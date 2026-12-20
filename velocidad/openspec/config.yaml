@@ -10,7 +10,7 @@ context: |
   Stack tecnológico: 
     * Seeed Studio XIAO ESP32C6, 
     * adaptador ELM327 Wi-Fi y
-    XIAO Round Display.
+    * XIAO Round Display.
 
   Redacta en español todo el contenido del proyecto, incluidos los artefactos
   OpenSpec, sus títulos y encabezados.
