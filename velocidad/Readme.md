@@ -36,7 +36,7 @@ Para calcular la distancia recorrida y el consumo hay que medir la velocidad (`0
 * **Distancia:** `km = velocidad × Δt`. Con la regla del trapecio (media de la lectura anterior y la actual), el error a 1 s es menor del 1 %. A 5 s se pierden las aceleraciones y frenadas.
 * **Consumo:** el caudal de aire cambia rápido al pisar el acelerador. A 1 s el error es de pocos puntos porcentuales, y a 0,5 s apenas se gana nada.
 * **Límite del bus:** el Jimny habla KWP2000 por la línea K, que es lenta. Cada consulta tarda unos 100–200 ms, así que `0D` + `10` ocupan unos 0,3–0,4 s de cada segundo. Ir más rápido satura el bus y no mejora la medida.
-* **Lecturas juntas:** pedirlas seguidas en cada ciclo hace que velocidad y caudal correspondan al mismo instante, algo importante para el consumo instantáneo (L/100 km).
+* **Lecturas juntas:** pedirlas seguidas en cada ciclo hace que velocidad y caudal correspondan al mismo instante, algo importante para el consumo instantáneo.
 
 ### Qué más medir, más despacio
 
@@ -50,7 +50,7 @@ Para calcular la distancia recorrida y el consumo hay que medir la velocidad (`0
 * **Con el Δt real:** medir el tiempo con `millis()` entre lecturas, no usar el nominal de 1 s.
 * **Litros:** `L = MAF × 0,329 × Δt / 3600` por intervalo, o `L/h = MAF × 0,329`, sumando los litros de cada intervalo.
 * **Si falla una lectura:** no integrar ese tramo ni arrastrar un valor de más de unos 3 s.
-* **Consumo instantáneo:** a 1 s sale muy ruidoso. Se muestra suavizado con una media móvil con factor de olvido (constante de tiempo de 2,5 s), y por debajo de ~3 km/h se usa L/h en vez de L/100 km.
+* **Consumo instantáneo:** a 1 s sale muy ruidoso. Se muestra en L/h suavizado con una media móvil con factor de olvido (constante de tiempo de 2,5 s).
 
 > **Antes de fijarlo:** medir en el coche cuánto tarda de verdad cada consulta. Si pasa de unos 300 ms, subir el ciclo a 1,5–2 s en vez de forzar el 1 s.
 
@@ -65,7 +65,7 @@ Un **intervalo** es el tiempo entre dos ciclos consecutivos con velocidad **y** 
 | Distancia del intervalo | `km = (v₁ + v₂) / 2 × Δt / 3600`, con `Δt` en segundos reales entre lecturas |
 | Caudal de combustible | `L/h = MAF × 3600 / (14,7 × 745) × (1 + (STFT + LTFT) / 100)` |
 | Litros del intervalo | `L = (L/h₁ + L/h₂) / 2 × Δt / 3600` |
-| Consumo instantáneo | `100 × litros / km` con litros y km filtrados: en cada intervalo se multiplican por `λ = e^(−Δt/τ)` y se les suma los del intervalo; por debajo de 3 km/h de media filtrada se muestra L/h |
+| Consumo instantáneo (L/h) | `litros filtrados / tiempo filtrado`: en cada intervalo, los litros y el tiempo acumulados se multiplican por `λ = e^(−Δt/τ)` y se les suma los del intervalo |
 | Consumo medio del viaje | `100 × litros acumulados / km acumulados`, a partir de 0,1 km |
 
 Con `MAF` en g/s, `14,7` la relación aire/combustible estequiométrica, `745` la densidad de la gasolina en g/L, y `STFT` y `LTFT` los ajustes de combustible (`06` y `07`) en %, que solo se aplican si tienen menos de 15 s. Sin ajustes recientes no hay corrección. El viaje empieza al encender el microcontrolador y los acumulados no se guardan al apagar.
@@ -97,7 +97,20 @@ Constantes configurables en [config.h](jaimito_velocidad/config.h):
 | `AJUSTES_VIGENCIA_MS` | 15000 | Edad máxima de los ajustes para corregir |
 | `CONSTANTE_OLVIDO_MS` | 2500 | Constante de tiempo τ del filtro del consumo instantáneo |
 | `CADUCIDAD_INSTANTANEO_MS` | 5000 | Sin intervalos válidos durante este tiempo, el consumo instantáneo no está disponible |
-| `VELOCIDAD_MINIMA_L100_KMH` | 3 | Por debajo, se ofrece L/h |
 | `KM_MINIMOS_MEDIO` | 0,1 | Antes, el consumo medio no está disponible |
 
-Por el puerto serie sale cada 5 s un resumen: `km`, `litros`, `L/h`, consumo instantáneo y consumo medio (`--` si no está disponible).
+Por el puerto serie sale cada 5 s un resumen: `km`, `litros`, `L/h`, consumo instantáneo (L/h) y consumo medio (L/100 km) (`--` si no está disponible).
+
+### Pantalla de datos
+
+Mientras hay conexión con el ELM327 se muestra la pantalla del diseño Figma `jaimito_consumo` (frame `Consumo y km`): un círculo de 240 px con cuatro cuadrantes en damero. Cada dato se deduce del nombre de su frame:
+
+| Frame de Figma | Dato | Unidad | Posición |
+| --- | --- | --- | --- |
+| `consumo insta` | Consumo instantáneo | L / h | Arriba a la izquierda |
+| `cosumo medio` | Consumo medio del viaje | L / 100 Km | Arriba a la derecha |
+| `km totales` | Distancia recorrida | Km | Abajo a la izquierda |
+| `litros totales` | Litros consumidos | L | Abajo a la izquierda, bajo los km |
+| `km restantes` (oculto) | No se muestra | | El cuadrante de abajo a la derecha queda vacío |
+
+Colores: cuadrantes `#2B384C` (arriba-izquierda y abajo-derecha) y `#434D5B` (los otros dos), valores `#D3DAE4` y unidades `#98A4B5`. Los valores usan coma decimal y `--` si no están disponibles; los km pasan a ir sin decimales desde 100 km. Las coordenadas están en [config.h](jaimito_velocidad/config.h) y el dibujo en [pantalla.h](jaimito_velocidad/pantalla.h). El diseño usa la fuente Inter y la pantalla usa FreeSans, así que los tamaños son aproximados.

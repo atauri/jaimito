@@ -55,23 +55,19 @@ El sistema SHALL acumular los litros consumidos en el viaje sumando, en cada int
 - **THEN** los litros acumulados se mantienen y el periodo sin conexión no suma litros
 
 ### Requirement: Consumo instantáneo
-El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media móvil con factor de olvido sobre litros, kilómetros y tiempo, con una constante de tiempo τ configurable (inicialmente 2,5 s), y SHALL ofrecer en su lugar el caudal en L/h cuando la velocidad media filtrada sea inferior a 3 km/h.
+El sistema SHALL ofrecer el consumo instantáneo en L/h mediante una media móvil con factor de olvido sobre litros y tiempo, con una constante de tiempo τ configurable (inicialmente 2,5 s).
 
 #### Scenario: Factor de olvido
 - **WHEN** termina un intervalo válido de duración Δt
-- **THEN** los litros, los kilómetros y el tiempo filtrados se multiplican por e^(−Δt/τ), se les suma los del intervalo y el consumo es 100 × litros filtrados / kilómetros filtrados
+- **THEN** los litros y el tiempo filtrados se multiplican por e^(−Δt/τ), se les suma los del intervalo y el consumo instantáneo es litros filtrados / tiempo filtrado, expresado en L/h
 
-#### Scenario: Marcha normal
-- **WHEN** el vehículo circula de forma sostenida a 72 km/h con un caudal de combustible de 5,4 L/h
-- **THEN** el consumo instantáneo es 7,5 L/100 km
+#### Scenario: Régimen constante
+- **WHEN** el caudal de combustible se mantiene en 5,4 L/h, a cualquier velocidad, incluido el vehículo parado
+- **THEN** el consumo instantáneo es 5,4 L/h
 
 #### Scenario: Cambio de régimen
-- **WHEN** el consumo pasa de 7,5 a 10 L/100 km de forma sostenida
-- **THEN** el valor mostrado se acerca al nuevo régimen de forma gradual, recorriendo aproximadamente el 63 % del salto tras τ (2,5 s) y quedando prácticamente en 10 L/100 km tras unos 15 s
-
-#### Scenario: Vehículo parado o casi parado
-- **WHEN** la velocidad media filtrada es inferior a 3 km/h
-- **THEN** el sistema ofrece el caudal de combustible en L/h y no un valor en L/100 km
+- **WHEN** el caudal pasa de 5,4 a 7,2 L/h de forma sostenida
+- **THEN** el valor mostrado se acerca al nuevo régimen de forma gradual, recorriendo aproximadamente el 63 % del salto tras τ (2,5 s) y quedando prácticamente en 7,2 L/h tras unos 15 s
 
 #### Scenario: Sin intervalos válidos recientes
 - **WHEN** no hay ningún intervalo válido en los últimos 5 s
@@ -80,7 +76,6 @@ El sistema SHALL ofrecer el consumo instantáneo en L/100 km mediante una media 
 #### Scenario: Reanudación tras un hueco largo
 - **WHEN** se reanudan las lecturas válidas tras 5 s o más sin intervalos válidos
 - **THEN** el filtro empieza de cero y no arrastra el régimen anterior
-
 ### Requirement: Consumo medio del viaje
 El sistema SHALL ofrecer el consumo medio del viaje en L/100 km como 100 × litros acumulados / kilómetros acumulados, una vez recorridos al menos 0,1 km.
 
@@ -104,27 +99,34 @@ El sistema SHALL mantener el caudal de combustible, el consumo instantáneo, el 
 - **THEN** obtiene los últimos valores calculados, indicando como no disponibles los que no se puedan calcular
 
 ### Requirement: Pantalla de datos de viaje
-El sistema SHALL mostrar, mientras la conexión con el ELM327 esté en estado conectado, sobre la pantalla negra de la spec `indicador-estado-conexion`, cinco líneas centradas: el consumo instantáneo en tamaño grande, su unidad (L/100km, o L/h cuando se ofrezca el caudal) en gris, el consumo medio del viaje en L/100 km, los kilómetros recorridos y los litros consumidos. SHALL indicar `--` en los valores no disponibles y SHALL redibujar solo las líneas cuyo texto haya cambiado.
+El sistema SHALL mostrar, mientras la conexión con el ELM327 esté en estado conectado, la pantalla de datos del diseño Figma `jaimito_consumo` (frame `Consumo y km`), indicando `--` en los valores no disponibles y redibujando solo los valores que hayan cambiado.
 
+#### Scenario: Disposición
+- **WHEN** se muestra la pantalla de datos
+- **THEN** un círculo de 240 px dividido en cuatro cuadrantes en damero muestra el consumo instantáneo en L/h arriba a la izquierda, el consumo medio en L/100 Km arriba a la derecha, los kilómetros recorridos abajo a la izquierda con los litros consumidos debajo, y el cuadrante de abajo a la derecha vacío
 #### Scenario: Marcha normal
-- **WHEN** el consumo instantáneo es 7,5 L/100 km, el consumo medio 8,0 L/100 km, la distancia 12,3 km y los litros acumulados 0,98 L
-- **THEN** la pantalla muestra `7.5`, `L/100km`, `medio 8.0`, `12.3 km` y `0.98 L` en ese orden, de arriba abajo
+- **WHEN** el consumo instantáneo es 8,8 L/h, el consumo medio 7,5 L/100 Km, la distancia 320 km y los litros acumulados 12,5 L
+- **THEN** la pantalla muestra `8,8` con la unidad `L / h`, `7,5` con `L / 100 Km`, `320` con `Km` y `12,5` con `L`, cada uno en su cuadrante, con coma decimal
+
+#### Scenario: Geometría y colores
+- **WHEN** se muestra la pantalla de datos
+- **THEN** los cuadrantes de arriba a la izquierda y de abajo a la derecha son `#2B384C`, los otros dos `#434D5B`, los valores van en `#D3DAE4` (Neutral 200) y las unidades en `#98A4B5` (Neutral 400)
+
+#### Scenario: Kilómetros con y sin decimales
+- **WHEN** la distancia es inferior a 100 km
+- **THEN** se muestra con un decimal (por ejemplo `12,3`) y a partir de 100 km sin decimales (por ejemplo `320`)
 
 #### Scenario: Litros desde el inicio del viaje
 - **WHEN** el vehículo está parado al inicio del viaje con el motor al ralentí
-- **THEN** la línea de litros aumenta aunque los kilómetros sigan en 0,0, porque cuenta todo el combustible consumido desde el encendido
-
-#### Scenario: Vehículo parado
-- **WHEN** el sistema ofrece el caudal en L/h por velocidad inferior a 3 km/h
-- **THEN** la línea grande muestra el caudal y la unidad pasa a `L/h`
+- **THEN** el valor de litros aumenta aunque los kilómetros sigan en 0,0, porque cuenta todo el combustible consumido desde el encendido
 
 #### Scenario: Valores no disponibles
 - **WHEN** aún no hay consumo instantáneo ni consumo medio disponibles
-- **THEN** la pantalla muestra `--` en la línea grande y `medio --` en la del consumo medio
+- **THEN** la pantalla muestra `--` en el valor del consumo instantáneo y en el del consumo medio
 
 #### Scenario: Sin parpadeo
 - **WHEN** un valor no cambia entre dos actualizaciones
-- **THEN** su línea no se borra ni se vuelve a dibujar
+- **THEN** su texto no se borra ni se vuelve a dibujar
 
 #### Scenario: Pérdida de conexión
 - **WHEN** el estado deja de ser conectado

@@ -15,7 +15,7 @@
 
 - [x] 3.1 Implementar el caudal de combustible con la corrección por los ajustes (válidos si tienen menos de 15 s) y verificar con un test que 6 g/s da ≈1,97 L/h sin corrección y ≈2,07 L/h con +5 %
 - [x] 3.2 Implementar los litros acumulados sobre el mismo intervalo válido que la distancia y verificar con un test que un intervalo de 1 s a 2 L/h suma 0,00056 L y que un intervalo descartado no suma ni litros ni km
-- [x] 3.3 Implementar el consumo instantáneo con media móvil con factor de olvido (τ = 2,5 s; L/100 km, o L/h por debajo de 3 km/h, o no disponible) y verificar con un test el régimen constante (72 km/h a 5,4 L/h → 7,5 L/100 km), el cambio de régimen gradual, el caso parado, la caducidad a los 5 s y la reanudación tras un hueco
+- [x] 3.3 Implementar el consumo instantáneo con media móvil con factor de olvido (τ = 2,5 s; en L/h, o no disponible) y verificar con un test el régimen constante (5,4 L/h → 5,4 L/h), el cambio de régimen gradual, el caso parado, la caducidad a los 5 s y la reanudación tras un hueco
 - [x] 3.4 Implementar el consumo medio del viaje (no disponible por debajo de 0,1 km) y verificar con un test que 4 L y 50 km dan 8 L/100 km
 - [x] 3.5 Documentar en el README la fórmula del consumo y las constantes configurables, y verificar que coinciden con `config.h`
 
@@ -25,8 +25,8 @@
 - [ ] 4.2 Intercalar la lectura de `06` y `07` cada 5 s y verificar por el monitor serie que ocurre con ese periodo sin retrasar el ciclo principal
 - [ ] 4.3 Alimentar los cálculos con las lecturas del ciclo, ofrecer los valores a otros módulos sin consultar al ELM327 y registrar por el puerto serie un resumen cada 5 s (km, litros, L/h, L/100 km), y verificar que los valores se actualizan con datos reales
 - [ ] 4.4 Comprobar que la pérdida del ELM327 se detecta en menos de 2 s con el ciclo activo y que el cálculo se pausa y se reanuda sin sumar el hueco
-- [x] 4.5 Mostrar en la pantalla, en estado conectado, el consumo instantáneo, su unidad, el consumo medio, los km y los litros consumidos, redibujando solo lo que cambia, y verificar que el sketch compila
-- [ ] 4.6 Verificar en la placa que la pantalla muestra los datos tras conectar, que `--` da paso a valores reales, que los litros suben incluso con el coche parado y que no hay parpadeo
+- [x] 4.5 Mostrar en la pantalla, en estado conectado, los cuatro valores según el diseño de Figma (instantáneo en L/h, medio en L/100 Km, km y litros en sus cuadrantes), redibujando solo lo que cambia, y verificar que el sketch compila
+- [ ] 4.6 Verificar en la placa que la pantalla muestra los datos tras conectar, que `--` da paso a valores reales, que los litros suben incluso con el coche parado, que no hay parpadeo y que posiciones, colores y tamaños coinciden con el diseño de Figma (ajustando las constantes de `config.h` si hace falta)
 
 ## 5. Verificación integrada
 

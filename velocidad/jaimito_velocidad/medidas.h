@@ -26,13 +26,6 @@ struct Valor
     double valor;
 };
 
-struct ConsumoInstantaneo
-{
-    enum Tipo : uint8_t { NO_DISPONIBLE, L_100KM, L_H };
-    Tipo tipo;
-    double valor;
-};
-
 class CalculoViaje
 {
 public:
@@ -115,19 +108,15 @@ public:
         return {true, lhActual_};
     }
 
-    // Consumo "instantáneo" suavizado con la media móvil con factor de olvido
-    // (constante de tiempo CONSTANTE_OLVIDO_MS): 100 * litros / km con los
-    // acumulados filtrados, o L/h si la velocidad media filtrada es inferior a
-    // VELOCIDAD_MINIMA_L100_KMH. No disponible si el último intervalo válido
-    // tiene CADUCIDAD_INSTANTANEO_MS o más.
-    ConsumoInstantaneo instantaneo(uint32_t ahora) const
+    // Consumo instantáneo en L/h suavizado con la media móvil con factor de
+    // olvido (constante de tiempo CONSTANTE_OLVIDO_MS): litros filtrados /
+    // tiempo filtrado. No disponible si el último intervalo válido tiene
+    // CADUCIDAD_INSTANTANEO_MS o más.
+    Valor instantaneoLh(uint32_t ahora) const
     {
         if (!hayFiltro_ || (ahora - tFiltro_) >= CADUCIDAD_INSTANTANEO_MS || fTiempoS_ <= 0.0)
-            return {ConsumoInstantaneo::NO_DISPONIBLE, 0.0};
-        const double velMedia = fKm_ / (fTiempoS_ / 3600.0);
-        if (velMedia < VELOCIDAD_MINIMA_L100_KMH)
-            return {ConsumoInstantaneo::L_H, fLitros_ / (fTiempoS_ / 3600.0)};
-        return {ConsumoInstantaneo::L_100KM, 100.0 * fLitros_ / fKm_};
+            return {false, 0.0};
+        return {true, fLitros_ / (fTiempoS_ / 3600.0)};
     }
 
     // Consumo medio del viaje (L/100 km), una vez recorridos KM_MINIMOS_MEDIO.

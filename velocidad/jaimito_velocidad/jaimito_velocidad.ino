@@ -15,12 +15,12 @@ Medidor medidor;
 Estado ultimoEstado = CONECTADO; // fuerza el primer registro
 uint32_t tResumen = 0;
 
-// Resumen por el puerto serie cada 5 s (km, litros, L/h, L/100 km instantáneo y medio)
+// Resumen por el puerto serie cada 5 s (km, litros, L/h, instantáneo en L/h y medio en L/100 km)
 void imprimirResumen(uint32_t ahora)
 {
     const CalculoViaje &v = medidor.viaje();
     const Valor lh = v.caudalLh(ahora);
-    const ConsumoInstantaneo inst = v.instantaneo(ahora);
+    const Valor inst = v.instantaneoLh(ahora);
     const Valor medio = v.medio();
 
     Serial.printf("km=%.3f  litros=%.4f  [ok=%u fallos=%u huecos=%u T=%ums]  ", v.km(), v.litros(),
@@ -30,9 +30,7 @@ void imprimirResumen(uint32_t ahora)
         Serial.printf("L/h=%.2f  ", lh.valor);
     else
         Serial.print("L/h=--  ");
-    if (inst.tipo == ConsumoInstantaneo::L_100KM)
-        Serial.printf("inst=%.1f L/100km  ", inst.valor);
-    else if (inst.tipo == ConsumoInstantaneo::L_H)
+    if (inst.disponible)
         Serial.printf("inst=%.2f L/h  ", inst.valor);
     else
         Serial.print("inst=--  ");

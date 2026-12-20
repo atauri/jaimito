@@ -60,11 +60,18 @@ Un intervalo cuenta solo si hay velocidad **y** caudal de aire válidos en sus d
 
 ### 6. Consumo instantáneo con media móvil con factor de olvido
 
-En cada intervalo válido, los litros, los km y los segundos acumulados se multiplican por λ = e^(−Δt/τ) y se les suma los del intervalo (τ = 2,5 s, configurable). El consumo es 100 × litros filtrados / km filtrados, y por debajo de 3 km/h de velocidad media filtrada se ofrece L/h. Si pasan 5 s sin intervalos válidos se indica como no disponible, y al reanudarse el filtro empieza de cero.
+En cada intervalo válido, los litros y los segundos acumulados se multiplican por λ = e^(−Δt/τ) y se les suma los del intervalo (τ = 2,5 s, configurable). El consumo instantáneo es litros filtrados / tiempo filtrado, en L/h, como muestra el diseño de Figma (frame `consumo insta`, unidad L / h). Si pasan 5 s sin intervalos válidos se indica como no disponible, y al reanudarse el filtro empieza de cero.
 
-- **Por qué**: a 1 s el cociente es muy ruidoso, y el filtro exponencial suaviza sin saltos bruscos cuando un intervalo sale de una ventana. Filtrar litros y km antes de dividir pondera mejor que promediar cocientes y evita que a baja velocidad el cociente se dispare. λ usa el tiempo real, así que no depende de que el ciclo sea de 1 s.
+- **Por qué**: a 1 s el cociente es muy ruidoso, y el filtro exponencial suaviza sin saltos bruscos cuando un intervalo sale de una ventana. Filtrar litros y tiempo antes de dividir pondera mejor que promediar cocientes. λ usa el tiempo real, así que no depende de que el ciclo sea de 1 s.
 - **Alternativa**: ventana fija de 5 s. Se descarta porque el valor da saltos cuando un intervalo entra o sale, y necesita dos ciclos válidos seguidos dentro de la ventana, lo que con lecturas fallidas se traduce en muchos `--`.
-- **Alternativa**: media móvil exponencial directa de los cocientes. Se descarta porque a baja velocidad el cociente se dispara.
+- **Alternativa**: instantáneo en L/100 km (con cambio a L/h por debajo de 3 km/h). Se descarta porque el diseño de Figma muestra el instantáneo en L/h y el medio en L/100 Km; así los dos valores no se parecen y no hay saltos de unidad.
+
+### 7. Pantalla de datos según el diseño de Figma
+
+La pantalla de datos sigue el frame `Consumo y km` (nodo `10:15`): círculo de 240 px con cuatro cuadrantes en damero (`#2B384C` arriba-izquierda y abajo-derecha, `#434D5B` en los otros dos). Cada dato se deduce del nombre del frame: `consumo insta` (L / h) arriba a la izquierda, `cosumo medio` (L / 100 Km) arriba a la derecha, `km totales` (Km) abajo a la izquierda y `litros totales` (L) debajo de los km. El cuadrante de abajo a la derecha queda vacío y `km restantes` (oculto en el diseño) no se dibuja. Las coordenadas están en `config.h`, medidas sobre el render del diseño.
+
+- **Por qué**: el firmware dibuja solo con primitivas de TFT_eSPI y las fuentes FreeSans; las coordenadas se miden en el render porque Figma no da posiciones absolutas dentro del lienzo.
+- **Trade-off**: el diseño usa Inter y la pantalla usa FreeSans, así que los tamaños son aproximados (FreeSansBold 18 pt para el valor de 32 px y FreeSans 9 pt para las unidades de 13 px).
 
 ## Risks / Trade-offs
 

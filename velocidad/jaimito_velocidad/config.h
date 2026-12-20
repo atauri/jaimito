@@ -37,7 +37,6 @@ const uint32_t MAX_ENTRE_LECTURAS_MS = 3000;   // más separación: el intervalo
 const uint32_t AJUSTES_VIGENCIA_MS = 15000;    // edad máxima de los ajustes para corregir
 const uint32_t CONSTANTE_OLVIDO_MS = 2500;       // constante de tiempo tau del consumo instantáneo (lambda = e^(-dt/tau))
 const uint32_t CADUCIDAD_INSTANTANEO_MS = 5000;  // sin intervalos válidos durante este tiempo, no disponible
-const double VELOCIDAD_MINIMA_L100_KMH = 3.0;  // por debajo se ofrece L/h
 const double KM_MINIMOS_MEDIO = 0.1;           // antes de esto, consumo medio no disponible
 
 // ---------- Interfaz (Figma jaimito_consumo, nodos 6:3 y 6:7) ----------
@@ -64,3 +63,25 @@ const uint32_t COLOR_AMBAR = 0xFFB300;
 
 // Parpadeo a 2 Hz: ciclo de 500 ms (250 ms encendido, 250 ms apagado)
 const uint32_t PARPADEO_MEDIO_CICLO_MS = 250;
+
+// ---------- Pantalla de datos (Figma jaimito_consumo, nodo 10:15 "Consumo y km") ----------
+// Círculo de 240 px dividido en cuadrantes en damero. Coordenadas en el lienzo
+// de 240x240 (origen arriba a la izquierda). Los textos se alinean por la línea
+// base; el diseño usa Inter (Bold 32 / 16 px y Regular 13 px) y aquí se
+// aproxima con FreeSans.
+const uint32_t COLOR_CUADRANTE_OSCURO = 0x2B384C;  // arriba-izquierda y abajo-derecha
+const uint32_t COLOR_CUADRANTE_CLARO = 0x434D5B;   // arriba-derecha y abajo-izquierda
+const uint32_t COLOR_TEXTO = 0xD3DAE4;             // Neutral 200
+const uint32_t COLOR_TEXTO_SEC = 0x98A4B5;         // Neutral 400 (unidades)
+
+// "consumo insta" (arriba-izquierda): valor alineado a la derecha, unidad L / h
+const int16_t INSTA_X = 106, INSTA_BASE = 75, INSTA_UNI_X = 99, INSTA_UNI_BASE = 97;
+// "cosumo medio" (arriba-derecha): valor y unidad alineados a la izquierda, L / 100 Km
+const int16_t MEDIO_X = 136, MEDIO_BASE = 75, MEDIO_UNI_BASE = 97;
+// "km totales" (abajo-izquierda): valor alineado a la derecha junto a la unidad Km
+const int16_t KM_X = 91, KM_BASE = 161, KM_UNI_X = 113, KM_UNI_BASE = 155;
+// "litros totales": valor alineado a la izquierda, unidad L a la derecha
+const int16_t LITROS_X = 58, LITROS_BASE = 185, LITROS_UNI_X = 113, LITROS_UNI_BASE = 183;
+
+// Línea de diagnóstico con la última respuesta inválida (no está en el diseño)
+const int16_t ERROR_BASE = 36;
