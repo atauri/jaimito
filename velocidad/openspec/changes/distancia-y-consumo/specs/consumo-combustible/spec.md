@@ -90,3 +90,26 @@ El sistema SHALL mantener el caudal de combustible, el consumo instantáneo, el 
 #### Scenario: Consulta de los valores
 - **WHEN** otro módulo solicita los valores de consumo
 - **THEN** obtiene los últimos valores calculados, indicando como no disponibles los que no se puedan calcular
+
+### Requirement: Pantalla de datos de viaje
+El sistema SHALL mostrar, mientras la conexión con el ELM327 esté en estado conectado, sobre la pantalla negra de la spec `indicador-estado-conexion`, cuatro líneas centradas: el consumo instantáneo en tamaño grande, su unidad (L/100km, o L/h cuando se ofrezca el caudal) en gris, el consumo medio del viaje en L/100 km y los kilómetros recorridos. SHALL indicar `--` en los valores no disponibles y SHALL redibujar solo las líneas cuyo texto haya cambiado.
+
+#### Scenario: Marcha normal
+- **WHEN** el consumo instantáneo es 7,5 L/100 km, el consumo medio 8,0 L/100 km y la distancia 12,3 km
+- **THEN** la pantalla muestra `7.5`, `L/100km`, `medio 8.0` y `12.3 km` en ese orden, de arriba abajo
+
+#### Scenario: Vehículo parado
+- **WHEN** el sistema ofrece el caudal en L/h por velocidad inferior a 3 km/h
+- **THEN** la línea grande muestra el caudal y la unidad pasa a `L/h`
+
+#### Scenario: Valores no disponibles
+- **WHEN** aún no hay consumo instantáneo ni consumo medio disponibles
+- **THEN** la pantalla muestra `--` en la línea grande y `medio --` en la del consumo medio
+
+#### Scenario: Sin parpadeo
+- **WHEN** un valor no cambia entre dos actualizaciones
+- **THEN** su línea no se borra ni se vuelve a dibujar
+
+#### Scenario: Pérdida de conexión
+- **WHEN** el estado deja de ser conectado
+- **THEN** la pantalla de datos se sustituye por la pantalla de conexión
