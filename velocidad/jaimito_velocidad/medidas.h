@@ -68,6 +68,8 @@ public:
             const double dL = (previo_.lh + lh) / 2.0 * dtS / 3600.0;
             km_ += dKm;
             litros_ += dL;
+            viajeKm_ += dKm;
+            viajeLitros_ += dL;
 
             // Media móvil con factor de olvido: lo anterior pesa lambda = e^(-dt/tau)
             if (!hayFiltro_ || (t - tFiltro_) >= CADUCIDAD_INSTANTANEO_MS)
@@ -134,12 +136,23 @@ public:
         return {true, fLitros_ / (fTiempoS_ / 3600.0)};
     }
 
+    // Km y litros del viaje en curso (desde el encendido): no se restauran ni
+    // se ponen a cero con los acumulados.
+    double viajeKm() const { return viajeKm_; }
+    double viajeLitros() const { return viajeLitros_; }
+
     // Consumo medio del viaje (L/100 km), una vez recorridos KM_MINIMOS_MEDIO.
     Valor medio() const
     {
-        if (km_ < KM_MINIMOS_MEDIO)
+        if (viajeKm_ < KM_MINIMOS_MEDIO)
             return {false, 0.0};
-        return {true, 100.0 * litros_ / km_};
+        return {true, 100.0 * viajeLitros_ / viajeKm_};
+    }
+
+    // Capacidad del depósito menos los litros acumulados, sin bajar de 0
+    double gasolinaDisponible() const
+    {
+        return litros_ < CAPACIDAD_DEPOSITO_L ? CAPACIDAD_DEPOSITO_L - litros_ : 0.0;
     }
 
 private:
@@ -152,6 +165,8 @@ private:
     };
     double km_ = 0.0;
     double litros_ = 0.0;
+    double viajeKm_ = 0.0;
+    double viajeLitros_ = 0.0;
     uint32_t fallos_ = 0, huecos_ = 0, intervalos_ = 0, sumaPeriodoMs_ = 0;
     Previo previo_ = {false, 0, 0.0, 0.0};
 

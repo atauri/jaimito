@@ -45,7 +45,15 @@ public:
             if ((ahora - inicio_) >= PULSACION_LARGA_MS)
             {
                 estado_ = TERMINADA; // se evalúa una sola vez
-                return velocidadValida && kmh == 0.0;
+                if (!velocidadValida)
+                    resultado_ = SIN_LECTURA;
+                else if (kmh != 0.0)
+                    resultado_ = EN_MARCHA;
+                else
+                {
+                    resultado_ = PUESTA_A_CERO;
+                    return true;
+                }
             }
             return false;
 
@@ -53,6 +61,17 @@ public:
             return false; // hasta soltar no se vuelve a evaluar
         }
         return false;
+    }
+
+    // Qué pasó al cumplirse los 2 s: sirve para explicar por qué no se puso a cero
+    enum Resultado : uint8_t { NINGUNO, PUESTA_A_CERO, EN_MARCHA, SIN_LECTURA };
+
+    // Devuelve el resultado de la última evaluación una sola vez (luego, NINGUNO)
+    Resultado tomarResultado()
+    {
+        const Resultado r = resultado_;
+        resultado_ = NINGUNO;
+        return r;
     }
 
 private:
@@ -65,6 +84,7 @@ private:
     }
 
     Estado estado_ = LIBRE;
+    Resultado resultado_ = NINGUNO;
     uint32_t inicio_ = 0;
     uint32_t ultimoToque_ = 0;
 };

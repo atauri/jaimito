@@ -2,9 +2,11 @@
 // Pantallas sobre la XIAO Round Display (240x240):
 //  - Conexión: indicadores W y C (solo redibuja una letra cuando cambia).
 //  - Datos de viaje (estado CONECTADO): cuatro cuadrantes en damero con el
-//    consumo instantáneo, el consumo medio, los km y los litros (Figma
-//    jaimito_consumo, nodo 10:15). Solo redibuja el valor que cambia.
+//    consumo instantáneo, el consumo medio del viaje, los km y litros
+//    acumulados y la gasolina disponible (Figma jaimito_consumo, nodo 10:15).
+//    Solo redibuja el valor que cambia.
 #include <TFT_eSPI.h>
+#include <Wire.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -49,11 +51,35 @@ public:
         dibujar(1, "C", ind.c, encendido);
     }
 
-    // Táctil: true si hay un toque y sus coordenadas (driver CHSC6X de Seeed_GFX).
+    // Táctil: true si hay un toque y sus coordenadas (controlador CHSC6X).
     // Solo tiene sentido con la pantalla de datos activa.
+    // No se usa tft_.getTouch(): lee por I2C antes de mirar TOUCH_INT y así no
+    // funciona. Se sigue el orden del ejemplo Touch_Pannel de Seeed_GFX: primero
+    // el pin y después la lectura. El bus I2C y el pin los prepara tft_.begin().
     bool leerToque(int32_t *x, int32_t *y)
     {
-        return modo_ == MODO_DATOS && tft_.getTouch(x, y);
+        if (modo_ != MODO_DATOS)
+            return false;
+
+        // TOUCH_INT está a nivel bajo mientras hay toque
+        if (digitalRead(TOUCH_INT) != LOW)
+        {
+            delay(1);
+            if (digitalRead(TOUCH_INT) != LOW)
+                return false;
+        }
+
+        uint8_t datos[CHSC6X_READ_POINT_LEN] = {0};
+        if (Wire.requestFrom(CHSC6X_I2C_ID, CHSC6X_READ_POINT_LEN) != CHSC6X_READ_POINT_LEN)
+            return false;
+        Wire.readBytes(datos, CHSC6X_READ_POINT_LEN);
+        if (datos[0] != 0x01) // sin punto válido
+            return false;
+
+        // Coordenadas sin transformar: valen para setRotation(0)
+        *x = datos[2];
+        *y = datos[4];
+        return true;
     }
 
     // Valores de la pantalla de datos. `error` es la última respuesta inválida y
@@ -85,6 +111,10 @@ public:
         valor(3, t, &FreeSansBold9pt7b, COLOR_TEXTO, L_BASELINE, LITROS_X, LITROS_BASE,
               50, 170, 52, 22);
 
+        formatear(t, sizeof t, true, v.gasolinaDisponible(), 1);
+        valor(5, t, &FreeSansBold18pt7b, COLOR_TEXTO, L_BASELINE, GAS_X, GAS_BASE,
+              130, 136, 80, 38);
+
         // Diagnóstico (no está en el diseño): última respuesta inválida
         const bool hayError = error[0] != '\0' && (ahora - tError) < 3000;
         char err[14];
@@ -110,7 +140,7 @@ private:
     Modo modo_ = MODO_NINGUNO;
     TFT_eSPI tft_ = TFT_eSPI();
     int8_t ultimo_[2] = {-1, -1};
-    char textos_[5][24] = {"", "", "", "", ""};
+    char textos_[6][24] = {"", "", "", "", "", ""};
 
     uint16_t rgb(uint32_t c)
     {
@@ -188,6 +218,7 @@ private:
         etiqueta("L / 100 Km", L_BASELINE, MEDIO_X, MEDIO_UNI_BASE);
         etiqueta("Km", R_BASELINE, KM_UNI_X, KM_UNI_BASE);
         etiqueta("L", R_BASELINE, LITROS_UNI_X, LITROS_UNI_BASE);
+        etiqueta("L", L_BASELINE, GAS_X, GAS_UNI_BASE);
 
         for (auto &t : textos_)
             t[0] = '\0'; // fuerza redibujar los valores

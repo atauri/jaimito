@@ -64,13 +64,22 @@ int main()
     }
 
     // ---------- 3.3 Velocidad y toques intermitentes ----------
-    {   // Con velocidad mayor que 0: no pone a cero
+    {   // Con velocidad mayor que 0: no pone a cero y lo explica
         Pulsacion p;
+        assert(p.tomarResultado() == Pulsacion::NINGUNO);
         assert(mantener(p, ZX, ZY, 1000, 5000, true, 30) == 0);
+        assert(p.tomarResultado() == Pulsacion::EN_MARCHA);
+        assert(p.tomarResultado() == Pulsacion::NINGUNO); // se entrega una sola vez
     }
-    {   // Sin lectura válida de velocidad: no pone a cero
+    {   // Sin lectura válida de velocidad: no pone a cero y lo explica
         Pulsacion p;
         assert(mantener(p, ZX, ZY, 1000, 5000, false, 0) == 0);
+        assert(p.tomarResultado() == Pulsacion::SIN_LECTURA);
+    }
+    {   // Al poner a cero, el resultado lo indica
+        Pulsacion p;
+        assert(mantener(p, ZX, ZY, 1000, 3000, true, 0) == 1);
+        assert(p.tomarResultado() == Pulsacion::PUESTA_A_CERO);
     }
     {   // La evaluación es única: si a los 2 s iba en marcha, quedarse parado después no dispara
         Pulsacion p;
