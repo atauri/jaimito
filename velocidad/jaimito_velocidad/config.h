@@ -38,6 +38,7 @@ const uint32_t AJUSTES_VIGENCIA_MS = 15000;    // edad máxima de los ajustes pa
 const uint32_t CONSTANTE_OLVIDO_MS = 2500;       // constante de tiempo tau del consumo instantáneo (lambda = e^(-dt/tau))
 const uint32_t CADUCIDAD_INSTANTANEO_MS = 5000;  // sin intervalos válidos durante este tiempo, no disponible
 const double KM_MINIMOS_MEDIO = 0.1;           // antes de esto, consumo medio no disponible
+const double CAPACIDAD_DEPOSITO_L = 40.0;      // gasolina disponible tras poner a cero
 
 // ---------- Interfaz (Figma jaimito_consumo, nodos 6:3 y 6:7) ----------
 const int16_t PANTALLA = 240;            // lienzo circular 240x240
@@ -82,6 +83,9 @@ const int16_t MEDIO_X = 136, MEDIO_BASE = 75, MEDIO_UNI_BASE = 97;
 const int16_t KM_X = 91, KM_BASE = 161, KM_UNI_X = 113, KM_UNI_BASE = 155;
 // "litros totales": valor alineado a la izquierda, unidad L a la derecha
 const int16_t LITROS_X = 58, LITROS_BASE = 185, LITROS_UNI_X = 113, LITROS_UNI_BASE = 183;
+
+// Gasolina disponible (abajo-derecha): valor y unidad alineados a la izquierda, L
+const int16_t GAS_X = 136, GAS_BASE = 165, GAS_UNI_BASE = 187;
 
 // ---------- Puesta a cero con pulsación larga (cambio guardar-km-y-litros) ----------
 // Zona táctil: cuadrante de abajo a la izquierda (km totales y litros totales)

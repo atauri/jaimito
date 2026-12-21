@@ -45,7 +45,7 @@ Si la escritura en la flash falla, el firmware lo registra por el puerto serie y
 El firmware lee el táctil con `tft.getTouch(&x, &y)` de Seeed_GFX, que devuelve si hay un toque y sus coordenadas. Una cabecera sin Arduino recibe en cada vuelta del bucle si hay toque, sus coordenadas, la velocidad y el instante, y decide si hay que poner a cero. Un toque dentro de la zona (cuadrante de abajo a la izquierda, definido en `config.h`) anota el instante de inicio; si el dedo sale de la zona o suelta, se cancela. Al cumplirse 2 s se evalúa una sola vez: con velocidad 0 se pide poner a cero y, con velocidad mayor que 0 o sin lectura válida, la pulsación queda anulada hasta que se suelte. Un toque no detectado durante unos 100 ms cuenta como soltar, para tolerar lecturas intermitentes.
 
 - **Por qué**: así la zona, los 2 s, la condición de velocidad y el «una vez por pulsación» se prueban en el PC con secuencias de toques inventadas, sin la placa.
-- **Riesgo**: el driver CHSC6X de Seeed_GFX usa el pin de interrupción del táctil y el bus I2C `Wire`, y el `Setup501` que usa el proyecto no los define de forma visible. Hay que comprobar en la placa que `getTouch` devuelve toques, y que las coordenadas coinciden con `setRotation(0)`.
+- **Riesgo**: el driver CHSC6X de Seeed_GFX usa el pin de interrupción del táctil (`TOUCH_INT`, D7) y el bus I2C `Wire`, que el `Setup501` sí define. Aun así, `getTouch` devuelve el punto (0, 0) cuando el controlador no tiene un punto válido, y ese punto se descarta como toque; hay que comprobar en la placa que las coordenadas coinciden con `setRotation(0)`.
 
 ### 5. Lógica en cabeceras sin Arduino y un solo módulo con la flash
 

@@ -20,10 +20,12 @@ Persistencia persistencia;
 Pulsacion pulsacion;
 uint32_t ultimasLecturasVel = 0; // lecturas de velocidad ya tratadas
 uint32_t tTactil = 0;
+bool tocando = false; // para trazar solo el inicio y el fin de cada toque
 Estado ultimoEstado = CONECTADO; // fuerza el primer registro
 uint32_t tResumen = 0;
 
-// Resumen por el puerto serie cada 5 s (km, litros, L/h, instantáneo en L/h y medio en L/100 km)
+// Resumen por el puerto serie cada 5 s (km y litros acumulados, gasolina disponible,
+// L/h, instantáneo en L/h y medio del viaje en L/100 km)
 void imprimirResumen(uint32_t ahora)
 {
     const CalculoViaje &v = medidor.viaje();
@@ -34,6 +36,7 @@ void imprimirResumen(uint32_t ahora)
     Serial.printf("km=%.3f  litros=%.4f  [ok=%u fallos=%u huecos=%u T=%ums]  ", v.km(), v.litros(),
                   (unsigned)v.intervalos(), (unsigned)v.fallos(), (unsigned)v.huecos(),
                   (unsigned)v.periodoMedioMs());
+    Serial.printf("gasolina=%.1f L  viaje=%.3f km  ", v.gasolinaDisponible(), v.viajeKm());
     if (lh.disponible)
         Serial.printf("L/h=%.2f  ", lh.valor);
     else
@@ -86,6 +89,14 @@ void loop()
         tTactil = ahora;
         int32_t x = 0, y = 0;
         const bool toque = pantalla.leerToque(&x, &y);
+
+        // Trazas del táctil: solo al empezar y terminar un toque
+        if (toque && !tocando)
+            Serial.printf("toque en x=%d y=%d\n", (int)x, (int)y);
+        else if (!toque && tocando)
+            Serial.println("toque suelto");
+        tocando = toque;
+
         if (pulsacion.actualizar(toque, x, y, medidor.velocidadValida(),
                                  medidor.velocidadKmh(), ahora))
         {
@@ -93,6 +104,17 @@ void loop()
             almacen.guardar(0.0, 0.0);
             persistencia.marcarGuardado();
             Serial.println("acumulados puestos a cero");
+        }
+        switch (pulsacion.tomarResultado())
+        {
+        case Pulsacion::EN_MARCHA:
+            Serial.println("pulsacion larga ignorada: el vehiculo esta en marcha");
+            break;
+        case Pulsacion::SIN_LECTURA:
+            Serial.println("pulsacion larga ignorada: sin lectura valida de la velocidad");
+            break;
+        default:
+            break;
         }
     }
 

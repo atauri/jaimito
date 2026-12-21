@@ -227,37 +227,46 @@ int main()
     }
 
     // ---------- Acumulados guardados: restaurar y poner a cero (tarea 1.3) ----------
-    {   // Lo nuevo se suma a lo restaurado y el medio usa los acumulados totales
+    {   // Lo nuevo se suma a lo restaurado; el medio solo usa el viaje
         CalculoViaje v;
-        v.restaurar(320.0, 25.6); // 8 L/100 km acumulados
+        v.restaurar(320.0, 25.6);
         assert(cerca(v.km(), 320.0) && cerca(v.litros(), 25.6));
-        assert(v.medio().disponible && cerca(v.medio().valor, 8.0, 1e-9));
+        assert(v.viajeKm() == 0.0 && v.viajeLitros() == 0.0);
+        assert(!v.medio().disponible); // el viaje aún no ha empezado
         for (int i = 0; i <= 3; i++) // 3 s a 100 km/h y 8 L/h
             v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
         assert(cerca(v.km(), 320.0 + 3.0 * 100.0 / 3600.0, 1e-9));
         assert(cerca(v.litros(), 25.6 + 3.0 * 8.0 / 3600.0, 1e-9));
-        assert(cerca(v.medio().valor, 8.0, 1e-6)); // mismo régimen: el medio no cambia
+        assert(!v.medio().disponible); // 0,083 km de viaje
     }
-    {   // El consumo medio es de todo lo acumulado, no solo de este encendido
+    {   // El consumo medio es solo del viaje, no de lo acumulado
         CalculoViaje v;
         v.restaurar(100.0, 10.0); // 10 L/100 km
         for (int i = 0; i <= 180; i++) // 5 km a 8 L/100 km
             v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
-        const double esperado = 100.0 * (10.0 + 0.4) / (100.0 + 5.0);
-        assert(cerca(v.medio().valor, esperado, 1e-6));
+        assert(cerca(v.medio().valor, 8.0, 1e-6));
+        assert(cerca(v.km(), 105.0, 1e-6) && cerca(v.litros(), 10.4, 1e-6));
     }
-    {   // Poner a cero: km y litros a 0 y el medio no disponible hasta 0,1 km
+    {   // Poner a cero: km y litros acumulados a 0; el viaje no cambia
         CalculoViaje v;
         v.restaurar(320.0, 25.6);
+        for (int i = 0; i <= 180; i++)
+            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
         v.reiniciar();
         assert(v.km() == 0.0 && v.litros() == 0.0);
-        assert(!v.medio().disponible);
-        for (int i = 0; i <= 3; i++) // 0,083 km: aún por debajo de 0,1
-            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
-        assert(!v.medio().disponible);
-        for (int i = 4; i <= 6; i++)
-            v.registrarCiclo(i * 1000, true, 100, true, mafPara(8.0));
-        assert(v.km() >= KM_MINIMOS_MEDIO && v.medio().disponible);
+        assert(cerca(v.viajeKm(), 5.0, 1e-9) && cerca(v.medio().valor, 8.0, 1e-9));
+    }
+
+    // ---------- Gasolina disponible ----------
+    {
+        CalculoViaje v;
+        assert(cerca(v.gasolinaDisponible(), 40.0));
+        v.restaurar(100.0, 11.5);
+        assert(cerca(v.gasolinaDisponible(), 28.5));
+        v.restaurar(500.0, 42.3); // más de la capacidad
+        assert(v.gasolinaDisponible() == 0.0);
+        v.reiniciar(); // repostaje
+        assert(cerca(v.gasolinaDisponible(), 40.0));
     }
 
     std::puts("OK: medidas.h");
